@@ -1,0 +1,473 @@
+<!DOCTYPE html>
+<html lang="fr" class="scroll-smooth">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Abel & Natacha — 7 Août 2027</title>
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Google Fonts -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,400;0,600;0,700;1,400&family=Great+Vibes&family=Montserrat:wght@300;400;500;600&display=swap" rel="stylesheet">
+    
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    colors: {
+                        terracotta: {
+                            light: '#E07A5F',
+                            DEFAULT: '#C85A32',
+                            dark: '#A04020',
+                        },
+                        cream: '#FAF3EE',
+                        ivory: '#FFFDFB',
+                        gold: {
+                            light: '#E6CA7A',
+                            DEFAULT: '#D4AF37',
+                            dark: '#B08D26',
+                        },
+                        charcoal: '#3A2E2A',
+                    },
+                    fontFamily: {
+                        script: ['"Great Vibes"', 'cursive'],
+                        serif: ['"Cormorant Garamond"', 'serif'],
+                        sans: ['"Montserrat"', 'sans-serif'],
+                    }
+                }
+            }
+        }
+    </script>
+
+    <style>
+        /* Animations douces au défilement */
+        .reveal {
+            opacity: 0;
+            transform: translateY(28px);
+            transition: opacity 0.9s cubic-bezier(0.22, 1, 0.36, 1), transform 0.9s cubic-bezier(0.22, 1, 0.36, 1);
+        }
+        .reveal.active {
+            opacity: 1;
+            transform: translateY(0);
+        }
+
+        /* Motif subtil de fond inspiré de l'artisanat et de la chaleur tropicale */
+        .bg-pattern {
+            background-color: #FAF3EE;
+            background-image: radial-gradient(rgba(200, 90, 50, 0.06) 1px, transparent 1px);
+            background-size: 24px 24px;
+        }
+
+        /* Séparateur doré */
+        .gold-divider {
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 1rem;
+        }
+        .gold-divider::before,
+        .gold-divider::after {
+            content: '';
+            height: 1px;
+            width: 50px;
+            background: linear-gradient(90deg, transparent, #D4AF37, transparent);
+        }
+
+        /* Animation du lecteur audio flottant */
+        @keyframes pulse-ring {
+            0% { transform: scale(0.95); opacity: 0.7; }
+            70% { transform: scale(1.25); opacity: 0; }
+            100% { transform: scale(1.25); opacity: 0; }
+        }
+        .music-pulse::before {
+            content: '';
+            position: absolute;
+            inset: 0;
+            border-radius: 9999px;
+            border: 2px solid #D4AF37;
+            animation: pulse-ring 2.2s infinite;
+        }
+        .playing .music-pulse::before {
+            border-color: #E07A5F;
+            animation-duration: 1.4s;
+        }
+
+        /* Style du cadre photo des alliances */
+        .ring-frame {
+            box-shadow: 0 20px 50px -12px rgba(160, 64, 32, 0.28);
+        }
+    </style>
+</head>
+<body class="bg-pattern text-charcoal font-sans antialiased overflow-x-hidden selection:bg-terracotta/20 selection:text-terracotta-dark">
+
+    <!-- ==================== HERO SECTION ==================== -->
+    <header class="relative min-h-screen flex flex-col items-center justify-center px-6 py-20 text-center overflow-hidden bg-gradient-to-b from-[#F4E6DC] via-cream to-cream">
+        
+        <!-- Ornements végétaux tropicaux fins (SVG) en haut à gauche et en bas à droite -->
+        <svg class="absolute -top-6 -left-6 w-44 sm:w-64 h-auto text-terracotta/15 pointer-events-none select-none" viewBox="0 0 200 200" fill="none" stroke="currentColor" stroke-width="1.2">
+            <path d="M-10,10 C40,20 80,60 110,120 C70,100 30,80 -10,10 Z" />
+            <path d="M-10,10 C50,5 100,20 140,60 C95,55 45,45 -10,10 Z" />
+            <path d="M10,-10 C30,40 40,90 45,150 C25,105 15,50 10,-10 Z" />
+            <path d="M25,25 C65,45 105,85 135,135" stroke="#D4AF37" stroke-opacity="0.4" />
+        </svg>
+
+        <svg class="absolute -bottom-8 -right-8 w-48 sm:w-72 h-auto text-terracotta/15 rotate-180 pointer-events-none select-none" viewBox="0 0 200 200" fill="none" stroke="currentColor" stroke-width="1.2">
+            <path d="M-10,10 C40,20 80,60 110,120 C70,100 30,80 -10,10 Z" />
+            <path d="M-10,10 C50,5 100,20 140,60 C95,55 45,45 -10,10 Z" />
+            <path d="M10,-10 C30,40 40,90 45,150 C25,105 15,50 10,-10 Z" />
+            <path d="M25,25 C65,45 105,85 135,135" stroke="#D4AF37" stroke-opacity="0.4" />
+        </svg>
+
+        <div class="relative z-10 max-w-2xl mx-auto">
+            <p class="uppercase tracking-[0.28em] text-xs sm:text-sm text-terracotta-dark font-medium mb-4 reveal active">
+                Un mariage aux couleurs de La Réunion
+            </p>
+
+            <div class="gold-divider mb-6 reveal active">
+                <svg class="w-5 h-5 text-gold" viewBox="0 0 24 24" fill="currentColor">
+                    <path d="M12 2L14.8 8.5L22 9.3L16.5 14L18.2 21L12 17.3L5.8 21L7.5 14L2 9.3L9.2 8.5L12 2Z"/>
+                </svg>
+            </div>
+
+            <h1 class="font-script text-6xl sm:text-7xl md:text-8xl text-terracotta leading-tight mb-4 reveal active" style="transition-delay: 120ms;">
+                Abel <span class="text-gold font-serif italic text-4xl sm:text-5xl mx-1">&amp;</span> Natacha
+            </h1>
+
+            <p class="font-serif italic text-xl sm:text-2xl text-charcoal/80 mb-8 reveal active" style="transition-delay: 220ms;">
+                ont la joie de vous convier à la célébration de leur union
+            </p>
+
+            <div class="inline-block border-y border-gold/50 py-4 px-8 mb-8 reveal active" style="transition-delay: 320ms;">
+                <p class="font-serif text-2xl sm:text-3xl font-semibold tracking-wider text-terracotta-dark">
+                    Samedi 7 Août 2027
+                </p>
+                <p class="text-xs sm:text-sm uppercase tracking-[0.2em] text-charcoal/70 mt-1.5">
+                    Salle des fêtes de Maillat &bull; 01430
+                </p>
+            </div>
+
+            <div class="mt-4 reveal active" style="transition-delay: 420ms;">
+                <a href="#invitation" class="inline-flex flex-col items-center text-terracotta-dark/80 hover:text-terracotta transition-colors">
+                    <span class="text-xs uppercase tracking-[0.2em] mb-2">Découvrir</span>
+                    <svg class="w-5 h-5 animate-bounce" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5" d="M19 9l-7 7-7-7"/>
+                    </svg>
+                </a>
+            </div>
+        </div>
+    </header>
+
+    <!-- ==================== CITATION & PHOTO DES ALLIANCES ==================== -->
+    <section id="invitation" class="py-20 px-6 max-w-4xl mx-auto text-center">
+        <div class="reveal">
+            <blockquote class="font-serif italic text-2xl sm:text-3xl md:text-4xl text-terracotta-dark leading-relaxed max-w-2xl mx-auto">
+                « Ainsi, ils ne seront plus deux, mais une seule chair. Que l'homme donc ne sépare pas ce que Dieu a joint. »
+            </blockquote>
+            <p class="mt-4 text-xs uppercase tracking-[0.25em] text-gold-dark font-medium">
+                Évangile selon Matthieu 19, 6
+            </p>
+        </div>
+
+        <!-- Photo des alliances sur tissu terracotta -->
+        <div class="mt-14 max-w-xl mx-auto reveal">
+            <div class="relative p-2.5 sm:p-3.5 rounded-2xl bg-gradient-to-br from-gold/50 via-gold-light/20 to-terracotta/40 ring-frame">
+                <div class="overflow-hidden rounded-xl bg-terracotta-dark/10 aspect-[4/3]">
+                    <img 
+                        src="file_000000004c1092109bb4ce5fea77431a.png" 
+                        alt="Les alliances dorées d'Abel et Natacha posées sur un tissu terracotta avec une rose et du gypsophile" 
+                        class="w-full h-full object-cover hover:scale-105 transition-transform duration-700"
+                        onerror="this.onerror=null; this.src='https://placehold.co/800x600/C85A32/FAF3EE?text=Abel+%26+Natacha+-+Alliances';"
+                    >
+                </div>
+            </div>
+            <p class="mt-4 text-xs sm:text-sm italic font-serif text-charcoal/70">
+                Deux cœurs, une promesse éternelle.
+            </p>
+        </div>
+    </section>
+
+    <!-- ==================== COMPTE À REBOURS ==================== -->
+    <section class="py-16 px-6 bg-terracotta text-cream relative overflow-hidden">
+        <!-- Légers motifs de fond -->
+        <div class="absolute inset-0 opacity-10 pointer-events-none" style="background-image: radial-gradient(#FAF3EE 1px, transparent 1px); background-size: 20px 20px;"></div>
+        
+        <div class="relative z-10 max-w-3xl mx-auto text-center reveal">
+            <h2 class="font-serif text-3xl sm:text-4xl font-normal mb-2 text-ivory">
+                Le grand jour approche
+            </h2>
+            <p class="text-xs uppercase tracking-[0.25em] text-cream/80 mb-10">
+                Rendez-vous le 7 août 2027 à 15h15
+            </p>
+
+            <div id="countdown" class="grid grid-cols-2 sm:grid-cols-4 gap-4 sm:gap-6">
+                <div class="bg-terracotta-dark/40 backdrop-blur-sm border border-gold/30 rounded-2xl py-5 px-3">
+                    <span id="days" class="block font-serif text-4xl sm:text-5xl font-bold text-gold-light">00</span>
+                    <span class="block text-xs uppercase tracking-[0.2em] mt-1 text-cream/90">Jours</span>
+                </div>
+                <div class="bg-terracotta-dark/40 backdrop-blur-sm border border-gold/30 rounded-2xl py-5 px-3">
+                    <span id="hours" class="block font-serif text-4xl sm:text-5xl font-bold text-gold-light">00</span>
+                    <span class="block text-xs uppercase tracking-[0.2em] mt-1 text-cream/90">Heures</span>
+                </div>
+                <div class="bg-terracotta-dark/40 backdrop-blur-sm border border-gold/30 rounded-2xl py-5 px-3">
+                    <span id="minutes" class="block font-serif text-4xl sm:text-5xl font-bold text-gold-light">00</span>
+                    <span class="block text-xs uppercase tracking-[0.2em] mt-1 text-cream/90">Minutes</span>
+                </div>
+                <div class="bg-terracotta-dark/40 backdrop-blur-sm border border-gold/30 rounded-2xl py-5 px-3">
+                    <span id="seconds" class="block font-serif text-4xl sm:text-5xl font-bold text-gold-light">00</span>
+                    <span class="block text-xs uppercase tracking-[0.2em] mt-1 text-cream/90">Secondes</span>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <!-- ==================== PROGRAMME / TIMELINE ==================== -->
+    <section class="py-24 px-6 max-w-4xl mx-auto">
+        <div class="text-center mb-16 reveal">
+            <p class="uppercase tracking-[0.25em] text-xs text-terracotta font-medium mb-2">
+                Le déroulement
+            </p>
+            <h2 class="font-serif text-4xl sm:text-5xl text-terracotta-dark">
+                Programme de la journée
+            </h2>
+            <div class="gold-divider mt-4">
+                <span class="w-2 h-2 rounded-full bg-gold"></span>
+            </div>
+        </div>
+
+        <!-- Frise chronologique -->
+        <div class="relative max-w-2xl mx-auto">
+            <!-- Ligne verticale -->
+            <div class="absolute left-6 sm:left-1/2 top-0 bottom-0 w-px bg-gradient-to-b from-gold/20 via-gold to-gold/20 transform sm:-translate-x-1/2"></div>
+
+            <!-- Étape 1 : Mairie -->
+            <div class="relative flex flex-col sm:flex-row items-start sm:items-center mb-12 reveal">
+                <div class="pl-16 sm:pl-0 sm:w-1/2 sm:pr-10 sm:text-right">
+                    <span class="inline-block font-serif text-2xl font-bold text-terracotta">15h15</span>
+                    <h3 class="font-serif text-2xl text-charcoal font-semibold mt-0.5">Cérémonie civile</h3>
+                    <p class="text-sm text-charcoal/75 mt-1 leading-relaxed">
+                        À la mairie de Maillat, pour échanger nos premiers « oui ».
+                    </p>
+                </div>
+                <div class="absolute left-6 sm:left-1/2 transform -translate-x-1/2 w-10 h-10 rounded-full bg-ivory border-2 border-gold flex items-center justify-center text-terracotta shadow-sm">
+                    <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24" stroke-width="1.6">
+                        <path stroke-linecap="round" stroke-linejoin="round" d="M3 21h18M5 21V7l7-4 7 4v14M9 21v-6h6v6"/>
+                    </svg>
+                </div>
+                <div class="hidden sm:block sm:w-1/2"></div>
+            </div>
+
+            <!-- Étape 2 : Église -->
+            <div class="relative flex flex-col sm:flex-row items-start sm:items-center mb-12 reveal">
+                <div class="hidden sm:block sm:w-1/2"></div>
+                <div class="absolute left-6 sm:left-1/2 transform -translate-x-1/2 w-10 h-10 rounded-full bg-ivory border-2 border-gold flex items-center justify-center text-terracotta shadow-sm">
+                    <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24" stroke-width="1.6">
+                        <path stroke-linecap="round" stroke-linejoin="round" d="M12 2v4m-2-2h4m-2 4l-6 5v9h12v-9l-6-5z"/>
+                    </svg>
+                </div>
+                <div class="pl-16 sm:pl-10 sm:w-1/2">
+                    <span class="inline-block font-serif text-2xl font-bold text-terracotta">16h00</span>
+                    <h3 class="font-serif text-2xl text-charcoal font-semibold mt-0.5">Cérémonie religieuse</h3>
+                    <p class="text-sm text-charcoal/75 mt-1 leading-relaxed">
+                        À l'église, pour recevoir la bénédiction de notre union.
+                    </p>
+                </div>
+            </div>
+
+            <!-- Étape 3 : Photos -->
+            <div class="relative flex flex-col sm:flex-row items-start sm:items-center mb-12 reveal">
+                <div class="pl-16 sm:pl-0 sm:w-1/2 sm:pr-10 sm:text-right">
+                    <span class="inline-block font-serif text-2xl font-bold text-terracotta">Fin d'après-midi</span>
+                    <h3 class="font-serif text-2xl text-charcoal font-semibold mt-0.5">Séance photos</h3>
+                    <p class="text-sm text-charcoal/75 mt-1 leading-relaxed">
+                        Immortalisons ces instants au <strong>lac de Nantua</strong>, puis au <strong>parc de Maillat</strong>.
+                    </p>
+                </div>
+                <div class="absolute left-6 sm:left-1/2 transform -translate-x-1/2 w-10 h-10 rounded-full bg-ivory border-2 border-gold flex items-center justify-center text-terracotta shadow-sm">
+                    <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24" stroke-width="1.6">
+                        <path stroke-linecap="round" stroke-linejoin="round" d="M3 9a2 2 0 012-2h2l2-3h6l2 3h2a2 2 0 012 2v9a2 2 0 01-2 2H5a2 2 0 01-2-2V9z"/>
+                        <circle cx="12" cy="13" r="3"/>
+                    </svg>
+                </div>
+                <div class="hidden sm:block sm:w-1/2"></div>
+            </div>
+
+            <!-- Étape 4 : Vin d'honneur -->
+            <div class="relative flex flex-col sm:flex-row items-start sm:items-center reveal">
+                <div class="hidden sm:block sm:w-1/2"></div>
+                <div class="absolute left-6 sm:left-1/2 transform -translate-x-1/2 w-10 h-10 rounded-full bg-ivory border-2 border-gold flex items-center justify-center text-terracotta shadow-sm">
+                    <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24" stroke-width="1.6">
+                        <path stroke-linecap="round" stroke-linejoin="round" d="M8 21h8M12 15v6M7 3h10l-1 7a4 4 0 01-8 0L7 3z"/>
+                    </svg>
+                </div>
+                <div class="pl-16 sm:pl-10 sm:w-1/2">
+                    <span class="inline-block font-serif text-2xl font-bold text-terracotta">18h30 / 19h00</span>
+                    <h3 class="font-serif text-2xl text-charcoal font-semibold mt-0.5">Vin d'honneur &amp; Festivités</h3>
+                    <p class="text-sm text-charcoal/75 mt-1 leading-relaxed">
+                        À la <strong>salle des fêtes de Maillat (01430)</strong>, pour célébrer ensemble dans la chaleur et la joie réunionnaise !
+                    </p>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <!-- ==================== LIEU & ACCÈS ==================== -->
+    <section class="py-16 px-6 bg-ivory border-y border-gold/20">
+        <div class="max-w-3xl mx-auto text-center reveal">
+            <h2 class="font-serif text-3xl sm:text-4xl text-terracotta-dark mb-4">
+                Nous rejoindre
+            </h2>
+            <p class="text-sm sm:text-base text-charcoal/80 mb-6">
+                Salle des fêtes de Maillat &bull; 01430 Maillat, France
+            </p>
+            <a 
+                href="https://www.google.com/maps/search/?api=1&query=Salle+des+fêtes+de+Maillat+01430" 
+                target="_blank" 
+                rel="noopener noreferrer"
+                class="inline-flex items-center gap-2 px-6 py-3 rounded-full bg-terracotta text-ivory text-sm font-medium tracking-wide hover:bg-terracotta-dark transition-colors shadow-md hover:shadow-lg"
+            >
+                <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24" stroke-width="2">
+                    <path stroke-linecap="round" stroke-linejoin="round" d="M17.657 16.657L13.414 20.9a2 2 0 01-2.828 0l-4.243-4.243a8 8 0 1111.314 0z"/>
+                    <circle cx="12" cy="11" r="3"/>
+                </svg>
+                Ouvrir dans Google Maps
+            </a>
+        </div>
+    </section>
+
+    <!-- ==================== FOOTER ==================== -->
+    <footer class="py-14 px-6 text-center bg-cream">
+        <p class="font-script text-5xl text-terracotta mb-2">
+            Abel &amp; Natacha
+        </p>
+        <p class="font-serif italic text-lg text-charcoal/70 mb-4">
+            7 Août 2027 &bull; Nou lé pressé de fêter ça avec zot !
+        </p>
+        <div class="gold-divider mb-4">
+            <span class="w-1.5 h-1.5 rounded-full bg-gold"></span>
+        </div>
+        <p class="text-xs text-charcoal/50 tracking-wider uppercase">
+            Fait avec amour
+        </p>
+    </footer>
+
+    <!-- ==================== LECTEUR MUSICAL DISCRET (YOUTUBE) ==================== -->
+    <div id="music-widget" class="fixed bottom-5 right-5 z-50 flex flex-col items-end gap-2">
+        <!-- Fenêtre mini-lecteur YouTube (cachée par défaut) -->
+        <div id="yt-panel" class="hidden w-72 sm:w-80 bg-ivory rounded-2xl shadow-2xl border border-gold/40 overflow-hidden transition-all">
+            <div class="flex items-center justify-between px-4 py-2.5 bg-terracotta text-ivory">
+                <div class="flex items-center gap-2">
+                    <span class="w-2 h-2 rounded-full bg-gold-light animate-pulse"></span>
+                    <span class="text-xs font-medium tracking-wider uppercase">Ambiance musicale</span>
+                </div>
+                <button id="close-yt" class="text-ivory/80 hover:text-ivory p-1" aria-label="Fermer le lecteur">
+                    <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24" stroke-width="2">
+                        <path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12"/>
+                    </svg>
+                </button>
+            </div>
+            <div class="aspect-video w-full bg-charcoal">
+                <iframe 
+                    id="yt-iframe"
+                    class="w-full h-full"
+                    src=""
+                    title="Musique du mariage Abel et Natacha"
+                    frameborder="0"
+                    allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture"
+                    allowfullscreen>
+                </iframe>
+            </div>
+            <div class="px-4 py-2 text-center bg-cream">
+                <a 
+                    href="https://youtube.com/playlist?list=RDMEQFkRAw1ZM&playnext=1&si=vstxpLl815LHppB6" 
+                    target="_blank" 
+                    rel="noopener noreferrer"
+                    class="text-[11px] text-terracotta-dark hover:underline"
+                >
+                    Ouvrir la playlist sur YouTube &rarr;
+                </a>
+            </div>
+        </div>
+
+        <!-- Bouton flottant discret -->
+        <button 
+            id="music-toggle" 
+            class="relative flex items-center gap-2.5 px-4 py-3 rounded-full bg-terracotta-dark text-ivory border border-gold/60 shadow-xl hover:bg-terracotta transition-all duration-300 music-pulse"
+            aria-label="Écouter la musique"
+        >
+            <svg id="icon-music" class="w-5 h-5 text-gold-light" fill="none" stroke="currentColor" viewBox="0 0 24 24" stroke-width="1.8">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M9 19V6l12-3v13M9 19c0 1.105-1.343 2-3 2s-3-.895-3-2 1.343-2 3-2 3 .895 3 2zm12-3c0 1.105-1.343 2-3 2s-3-.895-3-2 1.343-2 3-2 3 .895 3 2z"/>
+            </svg>
+            <span class="text-xs font-medium tracking-wider hidden sm:inline">Musique</span>
+        </button>
+    </div>
+
+    <!-- ==================== JAVASCRIPT ==================== -->
+    <script>
+        // 1. Compte à rebours jusqu'au 7 Août 2027 à 15h15
+        function updateCountdown() {
+            const weddingDate = new Date("August 7, 2027 15:15:00").getTime();
+            const now = new Date().getTime();
+            const distance = weddingDate - now;
+
+            if (distance <= 0) {
+                document.getElementById("countdown").innerHTML = 
+                    "<p class='col-span-full font-serif text-3xl text-gold-light italic'>C'est le grand jour ! Vive les mariés !</p>";
+                return;
+            }
+
+            const days = Math.floor(distance / (1000 * 60 * 60 * 24));
+            const hours = Math.floor((distance % (1000 * 60 * 60 * 24)) / (1000 * 60 * 60));
+            const minutes = Math.floor((distance % (1000 * 60 * 60)) / (1000 * 60));
+            const seconds = Math.floor((distance % (1000 * 60)) / 1000);
+
+            document.getElementById("days").innerText = String(days).padStart(2, '0');
+            document.getElementById("hours").innerText = String(hours).padStart(2, '0');
+            document.getElementById("minutes").innerText = String(minutes).padStart(2, '0');
+            document.getElementById("seconds").innerText = String(seconds).padStart(2, '0');
+        }
+        updateCountdown();
+        setInterval(updateCountdown, 1000);
+
+        // 2. Animation d'apparition au défilement (IntersectionObserver)
+        const revealElements = document.querySelectorAll('.reveal');
+        const revealObserver = new IntersectionObserver((entries, observer) => {
+            entries.forEach(entry => {
+                if (entry.isIntersecting) {
+                    entry.target.classList.add('active');
+                    observer.unobserve(entry.target);
+                }
+            });
+        }, { threshold: 0.15 });
+
+        revealElements.forEach(el => revealObserver.observe(el));
+
+        // 3. Contrôle du lecteur musical YouTube discret
+        const musicToggle = document.getElementById('music-toggle');
+        const ytPanel = document.getElementById('yt-panel');
+        const closeYt = document.getElementById('close-yt');
+        const ytIframe = document.getElementById('yt-iframe');
+        const musicWidget = document.getElementById('music-widget');
+
+        // URL d'intégration de la playlist YouTube fournie
+        const playlistEmbedUrl = "https://www.youtube.com/embed/videoseries?list=RDMEQFkRAw1ZM&autoplay=1";
+
+        musicToggle.addEventListener('click', () => {
+            const isHidden = ytPanel.classList.contains('hidden');
+            if (isHidden) {
+                if (!ytIframe.getAttribute('src')) {
+                    ytIframe.src = playlistEmbedUrl;
+                }
+                ytPanel.classList.remove('hidden');
+                musicWidget.classList.add('playing');
+            } else {
+                ytPanel.classList.add('hidden');
+            }
+        });
+
+        closeYt.addEventListener('click', () => {
+            ytPanel.classList.add('hidden');
+        });
+    </script>
+</body>
+</html>
