@@ -114,7 +114,35 @@
         }
     </style>
 </head>
-<body class="bg-pattern text-charcoal font-sans antialiased overflow-x-hidden selection:bg-terracotta/20 selection:text-terracotta-dark">
+<body class="bg-pattern text-charcoal font-sans antialiased overflow-x-hidden overflow-hidden selection:bg-terracotta/20 selection:text-terracotta-dark">
+
+    <!-- ==================== ÉCRAN D'OUVERTURE ==================== -->
+    <!-- Les navigateurs bloquent le son tant que l'invité n'a pas touché la page : ce bouton lance la musique -->
+    <div id="cover" class="fixed inset-0 z-[60] flex flex-col items-center justify-center px-6 text-center bg-pattern transition-opacity duration-700">
+        <div class="absolute inset-0 bg-gradient-to-b from-[#F4E6DC] via-cream/80 to-cream pointer-events-none"></div>
+        <div class="relative z-10 max-w-md">
+            <p class="uppercase tracking-[0.28em] text-xs sm:text-sm text-terracotta-dark font-medium mb-6">
+                Faire-part de mariage
+            </p>
+            <p class="font-script text-6xl sm:text-7xl text-terracotta leading-tight mb-6">
+                Abel <span class="text-gold font-serif italic text-4xl sm:text-5xl mx-1">&amp;</span> Natacha
+            </p>
+            <div class="gold-divider mb-10">
+                <svg class="w-5 h-5 text-gold" viewBox="0 0 24 24" fill="currentColor">
+                    <path d="M12 2L14.8 8.5L22 9.3L16.5 14L18.2 21L12 17.3L5.8 21L7.5 14L2 9.3L9.2 8.5L12 2Z"/>
+                </svg>
+            </div>
+            <button id="open-invitation" class="inline-flex items-center gap-3 px-8 py-4 rounded-full bg-terracotta-dark text-ivory border border-gold/60 shadow-xl hover:bg-terracotta transition-colors text-sm font-medium tracking-[0.15em] uppercase">
+                <svg class="w-5 h-5 text-gold-light" fill="none" stroke="currentColor" viewBox="0 0 24 24" stroke-width="1.8">
+                    <path stroke-linecap="round" stroke-linejoin="round" d="M9 19V6l12-3v13M9 19c0 1.105-1.343 2-3 2s-3-.895-3-2 1.343-2 3-2 3 .895 3 2zm12-3c0 1.105-1.343 2-3 2s-3-.895-3-2 1.343-2 3-2 3 .895 3 2z"/>
+                </svg>
+                Ouvrir le faire-part
+            </button>
+            <p class="mt-5 text-sm italic font-serif text-charcoal/60">
+                Montez le son, la musique vous accompagne
+            </p>
+        </div>
+    </div>
 
     <!-- ==================== HERO SECTION ==================== -->
     <header class="relative min-h-screen flex flex-col items-center justify-center px-6 py-20 text-center overflow-hidden bg-gradient-to-b from-[#F4E6DC] via-cream to-cream">
@@ -467,14 +495,17 @@
         // URL d'intégration de la playlist YouTube fournie
         const playlistEmbedUrl = "https://www.youtube.com/embed/videoseries?list=RDMEQFkRAw1ZM&autoplay=1";
 
+        function openMusic() {
+            if (!ytIframe.getAttribute('src')) {
+                ytIframe.src = playlistEmbedUrl;
+            }
+            ytPanel.classList.remove('hidden');
+            musicWidget.classList.add('playing');
+        }
+
         musicToggle.addEventListener('click', () => {
-            const isHidden = ytPanel.classList.contains('hidden');
-            if (isHidden) {
-                if (!ytIframe.getAttribute('src')) {
-                    ytIframe.src = playlistEmbedUrl;
-                }
-                ytPanel.classList.remove('hidden');
-                musicWidget.classList.add('playing');
+            if (ytPanel.classList.contains('hidden')) {
+                openMusic();
             } else {
                 ytPanel.classList.add('hidden');
             }
@@ -482,6 +513,15 @@
 
         closeYt.addEventListener('click', () => {
             ytPanel.classList.add('hidden');
+        });
+
+        // 4. Écran d'ouverture : le toucher de l'invité autorise le son
+        const cover = document.getElementById('cover');
+        document.getElementById('open-invitation').addEventListener('click', () => {
+            openMusic();
+            cover.classList.add('opacity-0', 'pointer-events-none');
+            document.body.classList.remove('overflow-hidden');
+            setTimeout(() => cover.remove(), 700);
         });
     </script>
 </body>
