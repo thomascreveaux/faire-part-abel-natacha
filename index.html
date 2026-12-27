@@ -425,52 +425,24 @@
         </div>
     </section>
 
-    <!-- ==================== LECTEUR MUSICAL DISCRET (YOUTUBE) ==================== -->
-    <div id="music-widget" class="fixed bottom-5 right-5 z-50 flex flex-col items-end gap-2">
-        <!-- Fenêtre mini-lecteur YouTube (cachée par défaut) -->
-        <div id="yt-panel" class="hidden w-72 sm:w-80 bg-ivory rounded-2xl shadow-2xl border border-gold/40 overflow-hidden transition-all">
-            <div class="flex items-center justify-between px-4 py-2.5 bg-terracotta text-ivory">
-                <div class="flex items-center gap-2">
-                    <span class="w-2 h-2 rounded-full bg-gold-light animate-pulse"></span>
-                    <span class="text-xs font-medium tracking-wider uppercase">Ambiance musicale</span>
-                </div>
-                <button id="close-yt" class="text-ivory/80 hover:text-ivory p-1" aria-label="Fermer le lecteur">
-                    <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24" stroke-width="2">
-                        <path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12"/>
-                    </svg>
-                </button>
-            </div>
-            <div class="aspect-video w-full bg-charcoal">
-                <iframe 
-                    id="yt-iframe"
-                    class="w-full h-full"
-                    src=""
-                    title="Musique du mariage Abel et Natacha"
-                    frameborder="0"
-                    allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture"
-                    allowfullscreen>
-                </iframe>
-            </div>
-            <div class="px-4 py-2 text-center bg-cream">
-                <a 
-                    href="https://youtube.com/playlist?list=RDMEQFkRAw1ZM&playnext=1&si=vstxpLl815LHppB6" 
-                    target="_blank" 
-                    rel="noopener noreferrer"
-                    class="text-[11px] text-terracotta-dark hover:underline"
-                >
-                    Ouvrir la playlist sur YouTube &rarr;
-                </a>
-            </div>
-        </div>
+    <!-- ==================== MUSIQUE DE FOND (MP3) ==================== -->
+    <!-- preload="none" : le fichier ne se télécharge qu'au toucher de l'invité -->
+    <audio id="music" src="musique.mp3" preload="none" loop></audio>
 
-        <!-- Bouton flottant discret -->
-        <button 
-            id="music-toggle" 
+    <div id="music-widget" class="fixed bottom-5 right-5 z-50">
+        <!-- Bouton flottant discret : lecture / pause -->
+        <button
+            id="music-toggle"
             class="relative flex items-center gap-2.5 px-4 py-3 rounded-full bg-terracotta-dark text-ivory border border-gold/60 shadow-xl hover:bg-terracotta transition-all duration-300 music-pulse"
             aria-label="Écouter la musique"
+            aria-pressed="false"
         >
             <svg id="icon-music" class="w-5 h-5 text-gold-light" fill="none" stroke="currentColor" viewBox="0 0 24 24" stroke-width="1.8">
                 <path stroke-linecap="round" stroke-linejoin="round" d="M9 19V6l12-3v13M9 19c0 1.105-1.343 2-3 2s-3-.895-3-2 1.343-2 3-2 3 .895 3 2zm12-3c0 1.105-1.343 2-3 2s-3-.895-3-2 1.343-2 3-2 3 .895 3 2z"/>
+            </svg>
+            <svg id="icon-pause" class="hidden w-5 h-5 text-gold-light" fill="currentColor" viewBox="0 0 24 24">
+                <rect x="6" y="5" width="4" height="14" rx="1"/>
+                <rect x="14" y="5" width="4" height="14" rx="1"/>
             </svg>
             <span class="text-xs font-medium tracking-wider hidden sm:inline">Musique</span>
         </button>
@@ -516,40 +488,54 @@
 
         revealElements.forEach(el => revealObserver.observe(el));
 
-        // 3. Contrôle du lecteur musical YouTube discret
+        // 3. Musique de fond (MP3 hébergé avec la page)
+        const music = document.getElementById('music');
         const musicToggle = document.getElementById('music-toggle');
-        const ytPanel = document.getElementById('yt-panel');
-        const closeYt = document.getElementById('close-yt');
-        const ytIframe = document.getElementById('yt-iframe');
         const musicWidget = document.getElementById('music-widget');
+        const iconMusic = document.getElementById('icon-music');
+        const iconPause = document.getElementById('icon-pause');
 
-        // URL d'intégration de la playlist YouTube fournie
-        const playlistEmbedUrl = "https://www.youtube.com/embed/videoseries?list=RDMEQFkRAw1ZM&autoplay=1";
-
-        function openMusic() {
-            if (!ytIframe.getAttribute('src')) {
-                ytIframe.src = playlistEmbedUrl;
-            }
-            ytPanel.classList.remove('hidden');
-            musicWidget.classList.add('playing');
+        function playMusic() {
+            // Appelé pendant un toucher de l'invité : les navigateurs, iPhone compris, autorisent alors le son.
+            // Si le navigateur refuse quand même, le bouton reste sur « lecture » et l'invité peut le toucher.
+            music.play().catch(() => {});
         }
 
         musicToggle.addEventListener('click', () => {
-            if (ytPanel.classList.contains('hidden')) {
-                openMusic();
+            if (music.paused) {
+                playMusic();
             } else {
-                ytPanel.classList.add('hidden');
+                music.pause();
             }
         });
 
-        closeYt.addEventListener('click', () => {
-            ytPanel.classList.add('hidden');
+        // Le bouton suit l'état réel du son, y compris une pause venue des commandes du téléphone
+        function syncMusicButton() {
+            const playing = !music.paused;
+            musicWidget.classList.toggle('playing', playing);
+            iconMusic.classList.toggle('hidden', playing);
+            iconPause.classList.toggle('hidden', !playing);
+            musicToggle.setAttribute('aria-pressed', String(playing));
+            musicToggle.setAttribute('aria-label', playing ? 'Mettre la musique en pause' : 'Écouter la musique');
+        }
+        music.addEventListener('play', syncMusicButton);
+        music.addEventListener('pause', syncMusicButton);
+
+        // Pause quand l'invité quitte l'onglet ou l'application, reprise à son retour
+        let resumeOnReturn = false;
+        document.addEventListener('visibilitychange', () => {
+            if (document.hidden) {
+                resumeOnReturn = !music.paused;
+                music.pause();
+            } else if (resumeOnReturn) {
+                playMusic();
+            }
         });
 
         // 4. Écran d'ouverture : le toucher de l'invité autorise le son
         const cover = document.getElementById('cover');
         document.getElementById('open-invitation').addEventListener('click', () => {
-            openMusic();
+            playMusic();
             cover.classList.add('opacity-0', 'pointer-events-none');
             document.body.classList.remove('overflow-hidden');
             setTimeout(() => cover.remove(), 700);
