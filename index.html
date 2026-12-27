@@ -25,6 +25,8 @@
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,400;0,600;0,700;1,400&family=Great+Vibes&family=Montserrat:wght@300;400;500;600&display=swap" rel="stylesheet">
+    <!-- Polices candidates pour les prénoms (section provisoire en bas de page) : seules les lettres de « Abel & Natacha » sont chargées -->
+    <link href="https://fonts.googleapis.com/css2?family=Pinyon+Script&family=Parisienne&family=Alex+Brush&family=Allura&family=Italianno&family=Monsieur+La+Doulaise&family=Playfair+Display:ital@1&family=Cinzel&display=swap&text=Abel%20%26%20Natacha" rel="stylesheet">
     
     <script>
         tailwind.config = {
@@ -108,6 +110,18 @@
             animation-duration: 1.4s;
         }
 
+        /* Prénoms : police choisie dans la section provisoire en bas de page.
+           Le zoom ramène chaque police à la largeur de Great Vibes, pour garder la mise en page. */
+        body .names {
+            font-family: var(--names-font, "Great Vibes"), cursive;
+            font-style: var(--names-style, normal);
+            zoom: var(--names-zoom, 1);
+        }
+        .font-option[aria-pressed="true"] {
+            border-color: #C85A32;
+            box-shadow: 0 0 0 2px #C85A32;
+        }
+
         /* Style du cadre photo des alliances */
         .ring-frame {
             box-shadow: 0 20px 50px -12px rgba(160, 64, 32, 0.28);
@@ -124,7 +138,7 @@
             <p class="uppercase tracking-[0.28em] text-xs sm:text-sm text-terracotta-dark font-medium mb-6">
                 Faire-part de mariage
             </p>
-            <p class="font-script text-6xl sm:text-7xl text-terracotta leading-tight mb-6">
+            <p class="names font-script text-6xl sm:text-7xl text-terracotta leading-tight mb-6">
                 Abel <span class="text-gold font-serif italic text-4xl sm:text-5xl mx-1">&amp;</span> Natacha
             </p>
             <div class="gold-divider mb-10">
@@ -173,7 +187,7 @@
                 </svg>
             </div>
 
-            <h1 class="font-script text-6xl sm:text-7xl md:text-8xl text-terracotta leading-tight mb-4 reveal active" style="transition-delay: 120ms;">
+            <h1 class="names font-script text-6xl sm:text-7xl md:text-8xl text-terracotta leading-tight mb-4 reveal active" style="transition-delay: 120ms;">
                 Abel <span class="text-gold font-serif italic text-4xl sm:text-5xl mx-1">&amp;</span> Natacha
             </h1>
 
@@ -380,7 +394,7 @@
 
     <!-- ==================== FOOTER ==================== -->
     <footer class="py-14 px-6 text-center bg-cream">
-        <p class="font-script text-5xl text-terracotta mb-2">
+        <p class="names font-script text-5xl text-terracotta mb-2">
             Abel &amp; Natacha
         </p>
         <p class="font-serif italic text-lg text-charcoal/70 mb-4">
@@ -393,6 +407,23 @@
             Fait avec amour
         </p>
     </footer>
+
+    <!-- ==================== CHOIX DE LA POLICE (PROVISOIRE) ==================== -->
+    <!-- À retirer une fois la police choisie, avec le second <link> Google Fonts et le bloc JS n° 5 -->
+    <section id="choix-police" class="py-16 px-6 bg-ivory border-t border-gold/20">
+        <div class="max-w-4xl mx-auto text-center">
+            <p class="uppercase tracking-[0.25em] text-xs text-terracotta font-medium mb-2">
+                Section provisoire
+            </p>
+            <h2 class="font-serif text-3xl sm:text-4xl text-terracotta-dark mb-3">
+                Choisir la police des prénoms
+            </h2>
+            <p class="text-sm text-charcoal/70 max-w-xl mx-auto mb-10">
+                Touchez une police : elle s'applique aux prénoms de la page, en haut et juste au-dessus.
+            </p>
+            <div id="font-options" class="grid grid-cols-1 sm:grid-cols-2 gap-4"></div>
+        </div>
+    </section>
 
     <!-- ==================== LECTEUR MUSICAL DISCRET (YOUTUBE) ==================== -->
     <div id="music-widget" class="fixed bottom-5 right-5 z-50 flex flex-col items-end gap-2">
@@ -522,6 +553,59 @@
             cover.classList.add('opacity-0', 'pointer-events-none');
             document.body.classList.remove('overflow-hidden');
             setTimeout(() => cover.remove(), 700);
+        });
+
+        // 5. Choix de la police des prénoms (section provisoire)
+        const FONTS = [
+            { label: 'Great Vibes — actuelle', family: '"Great Vibes"', style: 'normal' },
+            { label: 'Pinyon Script', family: '"Pinyon Script"', style: 'normal' },
+            { label: 'Parisienne', family: 'Parisienne', style: 'normal' },
+            { label: 'Alex Brush', family: '"Alex Brush"', style: 'normal' },
+            { label: 'Allura', family: 'Allura', style: 'normal' },
+            { label: 'Italianno', family: 'Italianno', style: 'normal' },
+            { label: 'Monsieur La Doulaise', family: '"Monsieur La Doulaise"', style: 'normal' },
+            { label: 'Playfair Display italique', family: '"Playfair Display"', style: 'italic' },
+            { label: 'Cormorant Garamond italique', family: '"Cormorant Garamond"', style: 'italic' },
+            { label: 'Cinzel', family: 'Cinzel', style: 'normal' },
+        ];
+        const SAMPLE = 'Abel Natacha';
+        const fontOptions = document.getElementById('font-options');
+        const measureCtx = document.createElement('canvas').getContext('2d');
+
+        function textWidth(font) {
+            measureCtx.font = `${font.style} 100px ${font.family}`;
+            return measureCtx.measureText(SAMPLE).width;
+        }
+
+        function applyFont(index) {
+            const font = FONTS[index];
+            const root = document.documentElement.style;
+            root.setProperty('--names-font', font.family);
+            root.setProperty('--names-style', font.style);
+            root.setProperty('--names-zoom', font.zoom);
+            fontOptions.querySelectorAll('.font-option').forEach((btn, i) => {
+                btn.setAttribute('aria-pressed', String(i === index));
+            });
+        }
+
+        Promise.allSettled(FONTS.map(f => document.fonts.load(`${f.style} 100px ${f.family}`, SAMPLE))).then(() => {
+            const referenceWidth = textWidth(FONTS[0]);
+            FONTS.forEach((font, i) => {
+                // Même largeur que Great Vibes : on compare les styles, pas les tailles
+                font.zoom = Math.min(2, Math.max(0.4, referenceWidth / textWidth(font))).toFixed(3);
+                const btn = document.createElement('button');
+                btn.type = 'button';
+                btn.className = 'font-option rounded-2xl border border-gold/30 bg-cream px-4 pt-4 pb-5 hover:border-terracotta transition-colors overflow-hidden';
+                btn.innerHTML = `
+                    <span class="block text-[11px] uppercase tracking-[0.2em] text-charcoal/60 mb-2">${font.label}</span>
+                    <span class="block text-5xl text-terracotta leading-tight whitespace-nowrap"
+                          style="font-family: ${font.family.replace(/"/g, "'")}, cursive; font-style: ${font.style}; zoom: ${font.zoom};">
+                        Abel <span class="text-gold font-serif italic text-3xl mx-1">&amp;</span> Natacha
+                    </span>`;
+                btn.addEventListener('click', () => applyFont(i));
+                fontOptions.appendChild(btn);
+            });
+            applyFont(0);
         });
     </script>
 </body>
