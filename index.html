@@ -390,6 +390,15 @@
         /* En-tête : le bas se fond dans la page (paysage et plantes compris) */
         #hero { -webkit-mask-image: linear-gradient(to bottom, #000 calc(100% - 110px), transparent); mask-image: linear-gradient(to bottom, #000 calc(100% - 110px), transparent); }
 
+        /* Le torrent du programme : il apparaît en fondu, ses bouts se perdent, l'eau ne coule qu'à l'écran */
+        .torrent { opacity: 0; transition: opacity 1.6s ease; will-change: opacity; -webkit-mask-image: linear-gradient(to bottom, transparent, #000 64px, #000 calc(100% - 96px), transparent); mask-image: linear-gradient(to bottom, transparent, #000 64px, #000 calc(100% - 96px), transparent); }
+        .torrent.seen { opacity: 1; }
+        .torrent .eau { fill: none; stroke: currentColor; stroke-linecap: round; animation: fall var(--fd, 1.2s) linear var(--fl, 0s) infinite paused; }
+        .torrent .remous { fill: none; stroke: currentColor; stroke-linecap: round; transform-box: fill-box; transform-origin: center; animation: swirl var(--sd, 3s) ease-in-out var(--sl, 0s) infinite alternate paused; }
+        @keyframes swirl { from { transform: rotate(-10deg) scale(.9); opacity: .35; } to { transform: rotate(10deg) scale(1.06); opacity: .75; } }
+        .torrent.flowing .eau, .torrent.flowing .remous { animation-play-state: running; }
+        @media (prefers-reduced-motion: reduce) { .torrent { opacity: 1; } }
+
         /* Pastilles du programme : elles s'éclairent au passage du gecko */
         .medallion { transition: box-shadow .6s ease, background-color .6s ease; }
         .medallion.lit { background-color: #FBF0D2; box-shadow: 0 0 0 5px rgba(230, 202, 122, .35), 0 0 22px rgba(212, 175, 55, .45); }
@@ -832,8 +841,10 @@
 
         <!-- Frise chronologique -->
         <div id="timeline" class="relative max-w-2xl mx-auto">
-            <!-- Ligne verticale -->
-            <div class="absolute left-6 sm:left-1/2 top-0 bottom-0 w-px bg-gradient-to-b from-gold/20 via-gold to-gold/20 transform sm:-translate-x-1/2"></div>
+            <!-- Le torrent : un filet d'or serpente entre les galets, les fils d'eau s'écartent pour les contourner (tracé par le script, 9 quater) -->
+            <div id="torrent" class="decor torrent absolute -top-10 -bottom-16 left-6 sm:left-1/2 w-16 sm:w-24 transform -translate-x-1/2 text-terracotta-dark/70" aria-hidden="true">
+                <svg class="block w-full h-full"></svg>
+            </div>
 
             <!-- Gecko vert de Manapany : il descend la frise au fil du défilement ; il passe derrière chaque pastille, qui s'éclaire -->
             <div id="gecko" class="decor gecko going-down z-[5] left-6 sm:left-1/2 w-7 sm:w-8 text-terracotta/70" aria-hidden="true">
@@ -863,7 +874,7 @@
                         À la mairie de Maillat, pour échanger nos premiers « oui ».
                     </p>
                 </div>
-                <div class="medallion absolute left-6 sm:left-1/2 transform -translate-x-1/2 w-10 h-10 rounded-full bg-ivory border-2 border-gold flex items-center justify-center text-terracotta shadow-sm">
+                <div class="medallion absolute left-6 sm:left-1/2 transform -translate-x-1/2 w-10 h-10 bg-ivory border-2 border-gold flex items-center justify-center text-terracotta shadow-sm" style="border-radius: 58% 42% 52% 48% / 50% 56% 44% 50%">
                     <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24" stroke-width="1.6">
                         <path stroke-linecap="round" stroke-linejoin="round" d="M3 21h18M5 21V7l7-4 7 4v14M9 21v-6h6v6"/>
                     </svg>
@@ -874,7 +885,7 @@
             <!-- Étape 2 : Église -->
             <div class="relative z-[6] flex flex-col sm:flex-row items-start sm:items-center mb-12 reveal">
                 <div class="hidden sm:block sm:w-1/2"></div>
-                <div class="medallion absolute left-6 sm:left-1/2 transform -translate-x-1/2 w-10 h-10 rounded-full bg-ivory border-2 border-gold flex items-center justify-center text-terracotta shadow-sm">
+                <div class="medallion absolute left-6 sm:left-1/2 transform -translate-x-1/2 w-10 h-10 bg-ivory border-2 border-gold flex items-center justify-center text-terracotta shadow-sm" style="border-radius: 46% 54% 44% 56% / 56% 46% 54% 44%">
                     <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24" stroke-width="1.6">
                         <path stroke-linecap="round" stroke-linejoin="round" d="M12 2v4m-2-2h4m-2 4l-6 5v9h12v-9l-6-5z"/>
                     </svg>
@@ -897,7 +908,7 @@
                         Immortalisons ces instants au <strong>lac de Nantua</strong>, puis au <strong>parc de Maillat</strong>.
                     </p>
                 </div>
-                <div class="medallion absolute left-6 sm:left-1/2 transform -translate-x-1/2 w-10 h-10 rounded-full bg-ivory border-2 border-gold flex items-center justify-center text-terracotta shadow-sm">
+                <div class="medallion absolute left-6 sm:left-1/2 transform -translate-x-1/2 w-10 h-10 bg-ivory border-2 border-gold flex items-center justify-center text-terracotta shadow-sm" style="border-radius: 52% 48% 60% 40% / 46% 54% 46% 54%">
                     <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24" stroke-width="1.6">
                         <path stroke-linecap="round" stroke-linejoin="round" d="M3 9a2 2 0 012-2h2l2-3h6l2 3h2a2 2 0 012 2v9a2 2 0 01-2 2H5a2 2 0 01-2-2V9z"/>
                         <circle cx="12" cy="13" r="3"/>
@@ -909,7 +920,7 @@
             <!-- Étape 4 : Vin d'honneur -->
             <div class="relative z-[6] flex flex-col sm:flex-row items-start sm:items-center reveal">
                 <div class="hidden sm:block sm:w-1/2"></div>
-                <div class="medallion absolute left-6 sm:left-1/2 transform -translate-x-1/2 w-10 h-10 rounded-full bg-ivory border-2 border-gold flex items-center justify-center text-terracotta shadow-sm">
+                <div class="medallion absolute left-6 sm:left-1/2 transform -translate-x-1/2 w-10 h-10 bg-ivory border-2 border-gold flex items-center justify-center text-terracotta shadow-sm" style="border-radius: 44% 56% 50% 50% / 54% 44% 56% 46%">
                     <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24" stroke-width="1.6">
                         <path stroke-linecap="round" stroke-linejoin="round" d="M8 21h8M12 15v6M7 3h10l-1 7a4 4 0 01-8 0L7 3z"/>
                     </svg>
@@ -1627,6 +1638,80 @@
                 voile.classList.toggle('flowing', entry.isIntersecting);
                 if (entry.isIntersecting) voile.classList.add('seen');
             }).observe(voile);
+        }
+
+        // 9 quater. Le torrent du programme : les fils d'eau ondulent le long de la frise et s'écartent autour de chaque galet,
+        // le filet d'or passe d'un côté puis de l'autre ; tout est retracé si la frise change de taille.
+        const torrent = document.getElementById('torrent');
+        if (torrent) {
+            const frise = torrent.parentElement, svg = torrent.querySelector('svg');
+            const NS = 'http://www.w3.org/2000/svg';
+            const f = v => (+v).toFixed(1);
+            const node = (tag, attrs, style) => { const el = document.createElementNS(NS, tag); for (const k in attrs) el.setAttribute(k, attrs[k]); if (style) el.style.cssText = style; return el; };
+            const DASHES = [[22, 8, 10, 20], [30, 12, 6, 12], [14, 10, 26, 10], [40, 20], [18, 6, 18, 18]]; // 60 px de période, comme la cascade
+            let built = '';
+            const build = () => {
+                const w = torrent.clientWidth, h = torrent.clientHeight, key = `${w}x${h}`;
+                if (!w || !h || key === built) return;
+                built = key;
+                let seed = 11;
+                const rnd = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
+                svg.setAttribute('viewBox', `0 0 ${w} ${h}`);
+                svg.replaceChildren();
+                const wide = w > 70, cx = w / 2, top = -torrent.offsetTop;
+                // centre des galets, dans le repère du torrent (offsetTop ignore l'effet d'apparition des étapes)
+                const stones = [...frise.querySelectorAll('.medallion')].map((m, k) => ({ y: top + m.parentElement.offsetTop + m.offsetTop + m.offsetHeight / 2, side: k % 2 ? 1 : -1 }));
+                // écart au droit d'un galet, supplément du côté où passe le filet d'or (pour qu'il ne touche pas la bordure dorée),
+                // et longueur sur laquelle l'eau s'écarte puis se referme
+                const W = wide ? 24 : 20, E = wide ? 5 : 7, D = 46;
+                const push = (y, side) => stones.reduce((acc, st) => {
+                    const d = y - st.y;
+                    if (Math.abs(d) >= D) return acc;
+                    const s2 = side === 0 ? st.side : side;
+                    return acc + s2 * (W + (s2 === st.side ? E : 0)) * Math.cos(Math.PI * d / (2 * D)) ** 2;
+                }, 0);
+                const line = (off, amp, len, phase) => {
+                    const side = off === 0 ? 0 : Math.sign(off);
+                    let d = '';
+                    for (let y = 0; y <= h; y += 5) {
+                        const x = cx + off + amp * Math.sin(y / len + phase) + push(y, side);
+                        d += `${d ? ' L' : 'M'}${f(x)} ${y}`;
+                    }
+                    return d;
+                };
+                // les fils d'eau, de part et d'autre du filet d'or
+                const offs = wide ? [-12.5, -7.5, -2.5, 2.5, 7.5, 12.5] : [-7, -2.5, 2.5, 7];
+                offs.forEach(off => {
+                    const dash = DASHES[Math.floor(rnd() * DASHES.length)];
+                    svg.appendChild(node('path', { class: 'eau', d: line(off, 1.4 + rnd() * .8, 38 + rnd() * 40, rnd() * 6.3), 'stroke-width': f(.5 + rnd() * .5), 'stroke-opacity': f(.3 + rnd() * .35), 'stroke-dasharray': dash.join(' ') },
+                        `--fd: ${(60 / (42 + rnd() * 30)).toFixed(3)}s; --fl: -${rnd().toFixed(2)}s`));
+                });
+                // le filet d'or, fil conducteur du programme : il passe d'un côté puis de l'autre des galets
+                svg.appendChild(node('path', { class: 'gold', d: line(0, 1.2, 60, 0), 'stroke-width': 1.1, 'stroke-opacity': .85 }));
+                // autour de chaque galet : une vague d'étrave au-dessus, deux remous en dessous
+                stones.forEach(st => {
+                    svg.appendChild(node('path', { class: 'remous', d: `M${f(cx - 13)} ${f(st.y - 27)} Q${f(cx)} ${f(st.y - 35)} ${f(cx + 13)} ${f(st.y - 27)}`, 'stroke-width': .8 },
+                        `--sd: ${(2.4 + rnd()).toFixed(2)}s; --sl: -${(rnd() * 2).toFixed(2)}s`));
+                    [-1, 1].forEach(s2 => {
+                        const x = cx + s2 * (13 + rnd() * 4), y = st.y + 30 + rnd() * 6;
+                        svg.appendChild(node('path', { class: 'remous', d: `M${f(x)} ${f(y)} q${f(s2 * 4)} -5 ${f(s2 * 8)} -1 q${f(s2 * 2)} 3 ${f(-s2)} 4`, 'stroke-width': .8 },
+                            `--sd: ${(2.6 + rnd() * 1.4).toFixed(2)}s; --sl: -${(rnd() * 3).toFixed(2)}s`));
+                    });
+                });
+                // quelques galets plus petits sur les berges, loin des grands
+                const bank = (wide ? 12.5 : 7) + 6;
+                for (let y = 30; y < h - 30; y += 70 + rnd() * 60) {
+                    if (stones.some(st => Math.abs(y - st.y) < D + 8)) continue;
+                    const s2 = rnd() < .5 ? -1 : 1;
+                    svg.appendChild(node('ellipse', { class: 'ink', cx: f(cx + s2 * (bank + rnd() * 6)), cy: f(y), rx: f(1.8 + rnd() * 1.6), ry: f(1.2 + rnd() * .8), 'stroke-width': .7, 'stroke-opacity': .5 }));
+                }
+            };
+            build();
+            new ResizeObserver(build).observe(frise);
+            new IntersectionObserver(([entry]) => {
+                torrent.classList.toggle('flowing', entry.isIntersecting);
+                if (entry.isIntersecting) torrent.classList.add('seen');
+            }).observe(torrent);
         }
 
         // 10. Citation : les mots s'encrent un à un pendant que l'invité la lit
