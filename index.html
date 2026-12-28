@@ -464,6 +464,32 @@
             .union-halo.open, #cover .pane, .music-pulse::before { animation: none; }
         }
 
+        /* ===== Le Voile de la Mariée : cascade du cirque de Salazie, derrière les alliances ===== */
+        /* sur grand écran elle déborde du cadre de part et d'autre, sans jamais sortir de l'écran */
+        .voile { left: 0; right: 0; }
+        @media (min-width: 640px) { .voile { left: max(-24%, calc((100% - 100vw) / 2 + 16px)); right: max(-24%, calc((100% - 100vw) / 2 + 16px)); } }
+        .voile-fils { opacity: 0; transition: opacity 1.8s ease .6s; will-change: opacity; } /* couche à part : l'eau qui coule ne fait redessiner qu'elle */
+        .voile.seen .voile-fils { opacity: 1; }
+        /* fils d'eau : de longs traits (60 px de période) qui descendent le long du fil */
+        .voile .fil { fill: none; stroke: currentColor; stroke-linecap: round; animation: fall var(--fd, .5s) linear var(--fl, 0s) infinite paused; }
+        @keyframes fall { to { stroke-dashoffset: -60px; } }
+        /* écume au pied de la chute : elle bouillonne */
+        .voile .ecume { fill: none; stroke: currentColor; stroke-width: .8; transform-box: fill-box; transform-origin: 50% 100%; animation: boil var(--bd, 1.6s) ease-in-out var(--bl, 0s) infinite alternate paused; }
+        @keyframes boil { from { transform: scaleY(.7); opacity: .5; } to { transform: scaleY(1.15); opacity: .9; } }
+        /* bruine qui monte du bassin, ronds dans l'eau au pied des fils */
+        .voile .brume, .voile .rond { fill: none; stroke: currentColor; opacity: 0; transform-box: fill-box; transform-origin: center; }
+        .voile .brume { stroke-width: .7; animation: mist var(--md, 3s) ease-out var(--ml, 0s) infinite paused; }
+        .voile .rond { stroke-width: .8; animation: rond var(--rd, 2s) ease-out var(--rl, 0s) infinite paused; }
+        .voile.flowing .fil, .voile.flowing .brume, .voile.flowing .rond, .voile.flowing .ecume { animation-play-state: running; }
+        @keyframes mist { 0% { transform: translate(0, 0) scale(.6); opacity: 0; } 25% { opacity: .6; } 100% { transform: translate(var(--mx, 0px), -22px) scale(1.5); opacity: 0; } }
+        @keyframes rond { 0% { transform: scale(.3); opacity: .8; } 100% { transform: scale(1.9); opacity: 0; } }
+        @media (prefers-reduced-motion: reduce) {
+            .voile .fil, .voile .ecume { animation: none; }
+            .voile .brume { display: none; }
+            .voile .rond { animation: none; opacity: .45; }
+            .voile-fils { opacity: 1; transition: none; }
+        }
+
         /* Style du cadre photo des alliances */
         .ring-frame { box-shadow: 0 22px 44px -20px rgba(160, 64, 32, .4); }
         .ring-inner { outline: 1px solid rgba(212, 175, 55, .55); outline-offset: 3px; }
@@ -667,7 +693,7 @@
     </header>
 
     <!-- ==================== CITATION & PHOTO DES ALLIANCES ==================== -->
-    <section id="invitation" class="py-20 px-6 max-w-4xl mx-auto text-center">
+    <section id="invitation" class="pt-20 pb-28 px-6 max-w-4xl mx-auto text-center">
         <div class="reveal">
             <blockquote id="quote" class="font-serif italic text-2xl sm:text-3xl md:text-4xl text-terracotta-dark leading-relaxed max-w-2xl mx-auto">
                 « Ainsi, ils ne seront plus deux, mais une seule chair. Que l'homme donc ne sépare pas ce que Dieu a joint. »
@@ -678,7 +704,13 @@
         </div>
 
         <!-- Photo des alliances sur tissu terracotta -->
-        <div class="relative mt-14 max-w-xl mx-auto reveal">
+        <div class="relative mt-36 max-w-xl mx-auto reveal">
+            <!-- Le Voile de la Mariée (cirque de Salazie) : la cascade sort d'une échancrure du rempart et s'évase
+                 comme un voile derrière les alliances, jusqu'à un bassin sous la légende ; tout est tracé par le script (9 ter) -->
+            <div id="voile" class="voile decor absolute -top-32 -bottom-24 text-terracotta-dark/70" aria-hidden="true">
+                <svg class="voile-fils absolute inset-0 w-full h-full overflow-visible"></svg>
+                <svg class="voile-trait draw-on absolute inset-0 w-full h-full overflow-visible"></svg>
+            </div>
             <!-- Papillon la Pâture, endémique de La Réunion, posé sur le cadre -->
             <div class="decor absolute -top-7 -right-2 sm:-right-7 z-10 w-12 sm:w-14 rotate-[18deg] text-terracotta-dark/80" aria-hidden="true">
                 <svg viewBox="0 0 80 66" class="w-full h-auto">
@@ -708,7 +740,7 @@
                     >
                 </div>
             </div>
-            <p class="mt-4 text-[15px] sm:text-base italic font-serif text-charcoal/80">
+            <p class="relative mt-4 text-[15px] sm:text-base italic font-serif text-charcoal/80 [text-shadow:0_0_10px_#FAF3EE,0_0_4px_#FAF3EE]">
                 Deux cœurs, une promesse éternelle.
             </p>
         </div>
@@ -1488,6 +1520,113 @@
                 };
             });
             requestScrollEffects();
+        }
+
+        // 9 ter. Le Voile de la Mariée : tout est tracé à la taille réelle du cadre (le bassin tient sur un téléphone,
+        // l'eau tombe à la même vitesse quelle que soit la hauteur) ; elle ne coule que lorsque la cascade est à l'écran.
+        const voile = document.getElementById('voile');
+        if (voile) {
+            const fils = voile.querySelector('.voile-fils'), trait = voile.querySelector('.voile-trait');
+            const NS = 'http://www.w3.org/2000/svg';
+            const f = v => (+v).toFixed(1);
+            const node = (tag, attrs, style) => { const el = document.createElementNS(NS, tag); for (const k in attrs) el.setAttribute(k, attrs[k]); if (style) el.style.cssText = style; return el; };
+            const DASHES = [[44, 16], [30, 8, 12, 10], [38, 6, 6, 10], [50, 10], [24, 6, 20, 10]]; // 60 px de période
+            let built = '';
+            const build = () => {
+                const w = voile.clientWidth, h = voile.clientHeight, key = `${w}x${h}`;
+                if (!w || !h || key === built) return;
+                built = key;
+                let seed = 7;
+                const rnd = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
+                [fils, trait].forEach(svg => { svg.setAttribute('viewBox', `0 0 ${w} ${h}`); svg.replaceChildren(); });
+                const ink = (d, width = 1, alpha = 1) => trait.appendChild(node('path', { class: 'ink', pathLength: 1, d, 'stroke-width': width, 'stroke-opacity': alpha }));
+                // repères : axe, bord du rempart, pied de la chute ; demi-largeurs du rempart (L), de l'échancrure (N), du voile en bas (B)
+                const cx = w / 2, lip = 40, end = h - 58;
+                const wide = w > 600, L = Math.min(w * .4, 330), N = Math.min(w * .24, 110), B = L - 26, R = B + (wide ? 34 : 20);
+                const tuft = (x, y, size, alpha = .75) => {
+                    let d = '';
+                    [[-7, 11], [-2, 15], [4, 12], [8, 8]].forEach(([dx, hh]) => { d += ` M${f(x)} ${f(y)} q${f(dx * .3 * size)} ${f(-hh * .6 * size)} ${f(dx * size)} ${f(-hh * size)}`; });
+                    ink(d.trim(), .8, alpha);
+                };
+                const frond = (x, y, len, angle) => {
+                    const a = angle * Math.PI / 180, ex = x + Math.cos(a) * len, ey = y + Math.sin(a) * len;
+                    let d = `M${f(x)} ${f(y)} Q${f(x + Math.cos(a) * len * .5)} ${f(y + Math.sin(a) * len * .5 - len * .18)} ${f(ex)} ${f(ey)}`;
+                    for (let t = .25; t < .95; t += .17) {
+                        const px = x + (ex - x) * t, py = y + (ey - y) * t - len * .12 * Math.sin(Math.PI * t), l = len * .22 * (1 - t * .6);
+                        d += ` M${f(px)} ${f(py)} l${f(Math.cos(a - 1.1) * l)} ${f(Math.sin(a - 1.1) * l)} M${f(px)} ${f(py)} l${f(Math.cos(a + 1.1) * l)} ${f(Math.sin(a + 1.1) * l)}`;
+                    }
+                    ink(d, .7, .8);
+                };
+                // le rempart : deux épaules et, au milieu, l'échancrure arrondie par où l'eau déborde
+                ink(`M${f(cx - L - 30)} ${lip - 16} C${f(cx - L)} ${lip - 19} ${f(cx - N - 34)} ${lip - 11} ${f(cx - N)} ${lip} C${f(cx - N / 2)} ${lip + 3} ${f(cx + N / 2)} ${lip + 3} ${f(cx + N)} ${lip} C${f(cx + N + 34)} ${lip - 11} ${f(cx + L)} ${lip - 19} ${f(cx + L + 30)} ${lip - 16}`, 1.3);
+                // les parois de la gorge, de chaque épaule jusqu'au bassin, avec leurs hachures et des fougères accrochées
+                const wallX = (side, y) => { const t = (y - lip) / (end - lip); return cx + side * (L - 6 + 9 * Math.sin(t * 9) + t * 22); };
+                const spans = [[lip - 14, lip + (end - lip) * .3], [lip + (end - lip) * .8, end + 4]];
+                [-1, 1].forEach(side => {
+                    if (wide) spans.forEach(([y0, y1]) => {
+                        let d = `M${f(wallX(side, y0))} ${f(y0)}`;
+                        for (let y = y0 + 12; y < y1; y += 12) d += ` L${f(wallX(side, y))} ${f(y)}`;
+                        ink(`${d} L${f(wallX(side, y1))} ${f(y1)}`, 1, .7);
+                        let hatch = '';
+                        for (let y = y0 + 16; y < y1 - 8; y += 24 + rnd() * 12) {
+                            const x = wallX(side, y) + side * 4;
+                            hatch += ` M${f(x)} ${f(y)} l${f(side * (6 + rnd() * 6))} ${f(5 + rnd() * 6)}`;
+                        }
+                        if (hatch) ink(hatch.trim(), .7, .45);
+                        const y = y0 + (y1 - y0) * (.45 + rnd() * .2);
+                        frond(wallX(side, y), y, 16 + rnd() * 8, side < 0 ? 15 + rnd() * 20 : 165 - rnd() * 20);
+                    });
+                    tuft(cx + side * (N + (L - N) * .45), lip - 9, 1);
+                    tuft(cx + side * (L - 4), lip - 18, .9);
+                    if (wide) frond(cx + side * (L + 26), lip - 17, 30, side < 0 ? -120 : -60), frond(cx + side * (L + 26), lip - 17, 26, side < 0 ? -150 : -30), frond(cx + side * (L + 26), lip - 17, 24, -90);
+                });
+                // le bassin : un ovale en perspective, ses remous et ses rochers
+                ink(`M${f(cx - R)} ${f(end + 4)} A${f(R)} 17 0 0 0 ${f(cx + R)} ${f(end + 4)}`, 1.1);
+                ink(`M${f(cx - R * .72)} ${f(end + 11)} A${f(R * .72)} 10 0 0 0 ${f(cx + R * .72)} ${f(end + 11)}`, .8, .55);
+                ink(`M${f(cx - R * .4)} ${f(end + 16)} A${f(R * .4)} 6 0 0 0 ${f(cx + R * .4)} ${f(end + 16)}`, .7, .35);
+                [-1, 1].forEach(side => {
+                    const x = cx + side * R;
+                    ink(`M${f(x - side * 30)} ${f(end + 14)} C${f(x - side * 30)} ${f(end - 6)} ${f(x + side * 4)} ${f(end - 16)} ${f(x + side * 22)} ${f(end - 8)} C${f(x + side * 34)} ${f(end - 2)} ${f(x + side * 36)} ${f(end + 10)} ${f(x + side * 32)} ${f(end + 18)}`, 1.1);
+                    ink(`M${f(x - side * 18)} ${f(end - 2)} C${f(x - side * 12)} ${f(end - 9)} ${f(x + side * 2)} ${f(end - 11)} ${f(x + side * 12)} ${f(end - 7)}`, .7, .5);
+                    tuft(x + side * 8, end - 12, .8);
+                });
+                // les fils d'eau : ils quittent l'échancrure presque droits, puis s'évasent comme un voile
+                const n = Math.round(Math.min(28, 10 + w / 40)), fall = end - lip;
+                for (let i = 0; i < n; i++) {
+                    const u = (i + .5) / n, xt = cx - N + 10 + (2 * N - 20) * u + (rnd() - .5) * 5;
+                    const xb = cx + Math.max(-B, Math.min(B, (xt - cx) * (B / N) * (.88 + rnd() * .2)));
+                    const d = `M${f(xt)} ${lip + 1} C${f(xt + (xb - xt) * .04)} ${f(lip + fall * .2)} ${f(xt + (xb - xt) * .55)} ${f(lip + fall * .55)} ${f(xb)} ${f(end)}`;
+                    const dash = DASHES[Math.floor(rnd() * DASHES.length)];
+                    fils.appendChild(node('path', { class: 'fil', d, 'stroke-width': f(.45 + rnd() * .75), 'stroke-opacity': f(.28 + rnd() * .4), 'stroke-dasharray': dash.join(' ') },
+                        `--fd: ${(60 / (95 + rnd() * 45)).toFixed(3)}s; --fl: -${rnd().toFixed(2)}s`));
+                }
+                // l'écume au pied de la chute, en trois groupes qui bouillonnent à contretemps
+                const groups = [0, 1, 2].map(k => fils.appendChild(node('path', { class: 'ecume', d: '' }, `--bd: ${(1.3 + k * .35).toFixed(2)}s; --bl: -${(k * .5).toFixed(2)}s`)));
+                const foam = ['', '', ''];
+                for (let x = cx - B * .92, k = 0; x < cx + B * .92 - 8; k++) {
+                    const step = 6 + rnd() * 12, edge = 1 - Math.abs(x - cx) / B;
+                    if (rnd() < .3 + (1 - edge) * .4) { x += step; continue; } // des trous, plus nombreux vers les bords
+                    const y = end + 1 + (k % 2) * 3 + (rnd() - .5) * 2;
+                    foam[k % 3] += ` M${f(x)} ${f(y)} a${f(step / 2)} ${f(step * (.25 + rnd() * .25))} 0 0 1 ${f(step)} 0`;
+                    x += step * (.55 + rnd() * .4);
+                }
+                groups.forEach((g, k) => g.setAttribute('d', foam[k].trim()));
+                // ronds dans l'eau et bruine qui monte de l'écume
+                for (let k = 0; k < 6; k++) {
+                    fils.appendChild(node('ellipse', { class: 'rond', cx: f(cx + (rnd() - .5) * 1.5 * B), cy: f(end + 7 + rnd() * 8), rx: f(8 + rnd() * 6), ry: f(2 + rnd()) },
+                        `--rd: ${(1.8 + rnd() * .9).toFixed(2)}s; --rl: -${(rnd() * 2).toFixed(2)}s`));
+                }
+                for (let k = 0; k < 14; k++) {
+                    fils.appendChild(node('circle', { class: 'brume', cx: f(cx + (rnd() - .5) * 1.8 * B), cy: f(end - 4), r: f(1.2 + rnd() * 1.4) },
+                        `--md: ${(2.6 + rnd() * 1.6).toFixed(2)}s; --ml: -${(rnd() * 3).toFixed(2)}s; --mx: ${f((rnd() - .5) * 14)}px`));
+                }
+            };
+            build();
+            new ResizeObserver(build).observe(voile);
+            new IntersectionObserver(([entry]) => {
+                voile.classList.toggle('flowing', entry.isIntersecting);
+                if (entry.isIntersecting) voile.classList.add('seen');
+            }).observe(voile);
         }
 
         // 10. Citation : les mots s'encrent un à un pendant que l'invité la lit
