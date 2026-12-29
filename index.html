@@ -394,14 +394,20 @@
         /* En-tête : le bas se fond dans la page (paysage et plantes compris) */
         #hero { -webkit-mask-image: linear-gradient(to bottom, #000 calc(100% - 110px), transparent); mask-image: linear-gradient(to bottom, #000 calc(100% - 110px), transparent); }
 
-        /* Le torrent du programme : il apparaît en fondu, ses bouts se perdent, l'eau ne coule qu'à l'écran */
+        /* Eau qui coule (cascade, torrent) : un grain de traits qui descend d'une période, vu à travers un masque découpé à la forme des fils
+           (une seule image fixe). Seul le grain bouge, par translation : la carte graphique le fait glisser sans rien repeindre */
+        .eau-grain { -webkit-mask: var(--fils) 0 0 / 100% 100% no-repeat; mask: var(--fils) 0 0 / 100% 100% no-repeat; }
+        .eau-grain .flot { position: absolute; left: 0; right: 0; top: -120px; bottom: 0; background-size: 64px 120px; animation: flot var(--fd, 1s) linear infinite paused; }
+        @keyframes flot { to { transform: translateY(120px); } }
+        @media (prefers-reduced-motion: reduce) { .eau-grain .flot { animation: none; } }
+
+        /* Le torrent du programme : il apparaît en fondu, ses bouts se perdent, l'eau ne coule qu'à l'écran ;
+           fils, remous et filet d'or sont dessinés une fois, seul le grain d'eau bouge */
         .torrent { opacity: 0; transition: opacity 1.6s ease; will-change: opacity; -webkit-mask-image: linear-gradient(to bottom, transparent, #000 64px, #000 calc(100% - 96px), transparent); mask-image: linear-gradient(to bottom, transparent, #000 64px, #000 calc(100% - 96px), transparent); }
         .torrent.seen { opacity: 1; }
-        @keyframes fall { to { stroke-dashoffset: -60px; } }
-        .torrent .eau { fill: none; stroke: currentColor; stroke-linecap: round; animation: fall var(--fd, 1.2s) linear var(--fl, 0s) infinite paused; }
-        .torrent .remous { fill: none; stroke: currentColor; stroke-linecap: round; transform-box: fill-box; transform-origin: center; animation: swirl var(--sd, 3s) ease-in-out var(--sl, 0s) infinite alternate paused; }
-        @keyframes swirl { from { transform: rotate(-10deg) scale(.9); opacity: .35; } to { transform: rotate(10deg) scale(1.06); opacity: .75; } }
-        .torrent.flowing .eau, .torrent.flowing .remous { animation-play-state: running; }
+        .torrent .eau { fill: none; stroke: currentColor; stroke-linecap: round; }
+        .torrent .remous { fill: none; stroke: currentColor; stroke-linecap: round; stroke-opacity: .55; }
+        .torrent.flowing .flot { animation-play-state: running; }
         @media (prefers-reduced-motion: reduce) { .torrent { opacity: 1; } }
 
         /* Pastilles du programme : elles s'éclairent au passage du gecko */
@@ -537,20 +543,15 @@
         /* sur grand écran elle déborde du cadre de part et d'autre, sans jamais sortir de l'écran */
         .voile { left: 0; right: 0; }
         @media (min-width: 640px) { .voile { left: max(-24%, calc((100% - 100vw) / 2 + 16px)); right: max(-24%, calc((100% - 100vw) / 2 + 16px)); } }
-        /* L'eau : un grain de traits qui descend d'une période, vu à travers un masque découpé à la forme des fils (une seule image fixe).
-           Seul le grain bouge, par translation : la carte graphique le fait glisser sans rien repeindre */
+        /* l'eau (grain glissant, voir « Eau qui coule ») et les ronds apparaissent en fondu */
         .voile-eau, .voile-ronds { opacity: 0; transition: opacity 1.8s ease .6s; }
         .voile.seen .voile-eau, .voile.seen .voile-ronds { opacity: 1; }
-        .voile-eau { -webkit-mask: var(--fils) 0 0 / 100% 100% no-repeat; mask: var(--fils) 0 0 / 100% 100% no-repeat; }
-        .voile-eau .flot { position: absolute; left: 0; right: 0; top: -120px; bottom: 0; background-size: 64px 120px; animation: flot var(--fd, 1s) linear infinite paused; }
-        @keyframes flot { to { transform: translateY(120px); } }
         /* ronds dans le bassin, au pied de la chute : de petits dessins autonomes qui s'élargissent et s'effacent */
         .voile .rond { position: absolute; width: 24px; height: 8px; margin: -4px 0 0 -12px; overflow: visible; fill: none; stroke: currentColor; stroke-width: .8; opacity: 0;
                        animation: rond var(--rd, 2.4s) ease-out var(--rl, 0s) infinite paused; }
         @keyframes rond { 0% { transform: scale(.3); opacity: .8; } 100% { transform: scale(1.9); opacity: 0; } }
         .voile.flowing .flot, .voile.flowing .rond { animation-play-state: running; }
         @media (prefers-reduced-motion: reduce) {
-            .voile .flot { animation: none; }
             .voile .rond { animation: none; opacity: .45; }
             .voile-eau, .voile-ronds { opacity: 1; transition: none; }
         }
@@ -775,7 +776,7 @@
                  comme un voile derrière les alliances, jusqu'à un bassin sous la légende ; tout est tracé par le script (9 ter) -->
             <div id="voile" class="voile decor absolute -top-32 -bottom-24 text-terracotta-dark/70" aria-hidden="true">
                 <svg class="voile-trait draw-on absolute inset-0 w-full h-full overflow-visible"></svg>
-                <div class="voile-eau absolute inset-0"></div>
+                <div class="voile-eau eau-grain absolute inset-0"></div>
                 <div class="voile-ronds absolute inset-0"></div>
             </div>
             <!-- Papillon la Pâture, endémique de La Réunion, posé sur le cadre -->
@@ -923,6 +924,7 @@
             <!-- Le torrent : un filet d'or serpente entre les galets, les fils d'eau s'écartent pour les contourner (tracé par le script, 9 quater) -->
             <div id="torrent" class="decor torrent absolute -top-10 -bottom-16 left-6 sm:left-1/2 w-16 sm:w-24 transform -translate-x-1/2 text-terracotta-dark/70" aria-hidden="true">
                 <svg class="block w-full h-full"></svg>
+                <div class="torrent-eau eau-grain absolute inset-0"></div>
             </div>
 
             <!-- Gecko vert de Manapany : il descend la frise au fil du défilement ; il passe derrière chaque pastille, qui s'éclaire -->
@@ -1615,6 +1617,34 @@
             requestScrollEffects();
         }
 
+        // 9 bis½. Eau qui coule (cascade, torrent) : les fils deviennent un masque fixe ; derrière, deux grains de traits verticaux
+        //     (une colonne tous les 2 px, 120 px de période) glissent d'une période, chacun à sa vitesse
+        const svgUrl = markup => `url("data:image/svg+xml,${encodeURIComponent(markup)}")`;
+        function flowingWater(host, threads, w, h, rnd, layers) {
+            const f = v => (+v).toFixed(1);
+            host.replaceChildren();
+            host.style.setProperty('--fils', svgUrl(`<svg xmlns="http://www.w3.org/2000/svg" width="${w}" height="${h}" viewBox="0 0 ${w} ${h}"><g fill="none" stroke="#000" stroke-linecap="round">${threads.join('')}</g></svg>`));
+            layers.forEach(([cover, dur]) => {
+                const parts = ['', '', ''];
+                for (let x = 1; x < 64; x += 2) {
+                    let y = rnd() * 120;
+                    for (let k = 0; k < 2; k++) {
+                        const len = 8 + rnd() * 26;
+                        if (rnd() < cover) {
+                            const seg = (y0, l) => ` M${x} ${f(y0)}v${f(l)}`;
+                            parts[Math.floor(rnd() * 3)] += y + len <= 120 ? seg(y, len) : seg(y, 120 - y) + seg(0, y + len - 120); // recopié en haut : pas de couture
+                        }
+                        y = (y + len + 14 + rnd() * 30) % 120;
+                    }
+                }
+                const flot = document.createElement('i');
+                flot.className = 'flot';
+                flot.style.cssText = `background-image: ${svgUrl('<svg xmlns="http://www.w3.org/2000/svg" width="64" height="120"><g fill="none" stroke="#A04020" stroke-width="2">'
+                    + parts.map((d, i) => d && `<path stroke-opacity="${[.25, .4, .55][i]}" d="${d.trim()}"/>`).join('') + '</g></svg>')}; --fd: ${dur}s`;
+                host.appendChild(flot);
+            });
+        }
+
         // 9 ter. Le Voile de la Mariée : tout est tracé à la taille réelle du cadre (le bassin tient sur un téléphone,
         // l'eau tombe à la même vitesse quelle que soit la hauteur) ; elle ne coule que lorsque la cascade est à l'écran.
         const voile = document.getElementById('voile');
@@ -1623,7 +1653,6 @@
             const NS = 'http://www.w3.org/2000/svg';
             const f = v => (+v).toFixed(1);
             const node = (tag, attrs, style) => { const el = document.createElementNS(NS, tag); for (const k in attrs) el.setAttribute(k, attrs[k]); if (style) el.style.cssText = style; return el; };
-            const svgUrl = markup => `url("data:image/svg+xml,${encodeURIComponent(markup)}")`;
             let built = '';
             const build = () => {
                 const w = voile.clientWidth, h = voile.clientHeight, key = `${w}x${h}`;
@@ -1724,30 +1753,7 @@
                     ink(d, f(.35 + rnd() * .4), f(.16 + rnd() * .16));
                     mask.push(`<path d="${d}" stroke-width="${f(1.1 + rnd() * .9)}" stroke-opacity="${(.55 + rnd() * .45).toFixed(2)}"/>`);
                 }
-                eau.style.setProperty('--fils', svgUrl(`<svg xmlns="http://www.w3.org/2000/svg" width="${w}" height="${h}" viewBox="0 0 ${w} ${h}"><g fill="none" stroke="#000" stroke-linecap="round">${mask.join('')}</g></svg>`));
-                // l'eau qui coule : deux grains de traits verticaux (une colonne tous les 2 px, 120 px de période), à deux vitesses
-                const grain = cover => {
-                    const parts = ['', '', ''];
-                    for (let x = 1; x < 64; x += 2) {
-                        let y = rnd() * 120;
-                        for (let k = 0; k < 2; k++) {
-                            const len = 8 + rnd() * 26;
-                            if (rnd() < cover) {
-                                const seg = (y0, l) => ` M${x} ${f(y0)}v${f(l)}`;
-                                parts[Math.floor(rnd() * 3)] += y + len <= 120 ? seg(y, len) : seg(y, 120 - y) + seg(0, y + len - 120);
-                            }
-                            y = (y + len + 14 + rnd() * 30) % 120;
-                        }
-                    }
-                    return svgUrl(`<svg xmlns="http://www.w3.org/2000/svg" width="64" height="120"><g fill="none" stroke="#A04020" stroke-width="2">`
-                        + parts.map((d, i) => d && `<path stroke-opacity="${[.25, .4, .55][i]}" d="${d.trim()}"/>`).join('') + '</g></svg>');
-                };
-                [[.8, 1.05], [.55, .8]].forEach(([cover, dur]) => {
-                    const flot = document.createElement('i');
-                    flot.className = 'flot';
-                    flot.style.cssText = `background-image: ${grain(cover)}; --fd: ${dur}s`;
-                    eau.appendChild(flot);
-                });
+                flowingWater(eau, mask, w, h, rnd, [[.8, 1.05], [.55, .8]]);
                 // l'écume, sur la corniche et au pied de la chute : dessinée une fois
                 const foamLine = (x0, x1, y0, gaps) => {
                     let d = '';
@@ -1776,15 +1782,14 @@
             }).observe(voile);
         }
 
-        // 9 quater. Le torrent du programme : les fils d'eau ondulent le long de la frise et s'écartent autour de chaque galet,
+        // 9 quater. Le torrent du programme : les fils d'eau ondulent le long de la frise et s'écartent autour de chaque galet (l'eau y coule comme dans la cascade, 9 bis½),
         // le filet d'or passe d'un côté puis de l'autre ; tout est retracé si la frise change de taille.
         const torrent = document.getElementById('torrent');
         if (torrent) {
-            const frise = torrent.parentElement, svg = torrent.querySelector('svg');
+            const frise = torrent.parentElement, svg = torrent.querySelector('svg'), eau = torrent.querySelector('.torrent-eau');
             const NS = 'http://www.w3.org/2000/svg';
             const f = v => (+v).toFixed(1);
             const node = (tag, attrs, style) => { const el = document.createElementNS(NS, tag); for (const k in attrs) el.setAttribute(k, attrs[k]); if (style) el.style.cssText = style; return el; };
-            const DASHES = [[22, 8, 10, 20], [30, 12, 6, 12], [14, 10, 26, 10], [40, 20], [18, 6, 18, 18]]; // 60 px de période, comme la cascade
             let built = '';
             const build = () => {
                 const w = torrent.clientWidth, h = torrent.clientHeight, key = `${w}x${h}`;
@@ -1815,23 +1820,22 @@
                     }
                     return d;
                 };
-                // les fils d'eau, de part et d'autre du filet d'or
-                const offs = wide ? [-12.5, -7.5, -2.5, 2.5, 7.5, 12.5] : [-7, -2.5, 2.5, 7];
+                // les fils d'eau, de part et d'autre du filet d'or : tracés très clairs, l'eau qui coule passe à travers leur masque
+                const offs = wide ? [-12.5, -7.5, -2.5, 2.5, 7.5, 12.5] : [-7, -2.5, 2.5, 7], mask = [];
                 offs.forEach(off => {
-                    const dash = DASHES[Math.floor(rnd() * DASHES.length)];
-                    svg.appendChild(node('path', { class: 'eau', d: line(off, 1.4 + rnd() * .8, 38 + rnd() * 40, rnd() * 6.3), 'stroke-width': f(.5 + rnd() * .5), 'stroke-opacity': f(.3 + rnd() * .35), 'stroke-dasharray': dash.join(' ') },
-                        `--fd: ${(60 / (42 + rnd() * 30)).toFixed(3)}s; --fl: -${rnd().toFixed(2)}s`));
+                    const d = line(off, 1.4 + rnd() * .8, 38 + rnd() * 40, rnd() * 6.3);
+                    svg.appendChild(node('path', { class: 'eau', d, 'stroke-width': f(.4 + rnd() * .3), 'stroke-opacity': f(.14 + rnd() * .12) }));
+                    mask.push(`<path d="${d}" stroke-width="${f(1.3 + rnd() * .7)}" stroke-opacity="${(.6 + rnd() * .4).toFixed(2)}"/>`);
                 });
+                flowingWater(eau, mask, w, h, rnd, [[.7, 2.2], [.5, 1.7]]);
                 // le filet d'or, fil conducteur du programme : il passe d'un côté puis de l'autre des galets
                 svg.appendChild(node('path', { class: 'gold', d: line(0, 1.2, 60, 0), 'stroke-width': 1.1, 'stroke-opacity': .85 }));
                 // autour de chaque galet : une vague d'étrave au-dessus, deux remous en dessous
                 stones.forEach(st => {
-                    svg.appendChild(node('path', { class: 'remous', d: `M${f(cx - 13)} ${f(st.y - 27)} Q${f(cx)} ${f(st.y - 35)} ${f(cx + 13)} ${f(st.y - 27)}`, 'stroke-width': .8 },
-                        `--sd: ${(2.4 + rnd()).toFixed(2)}s; --sl: -${(rnd() * 2).toFixed(2)}s`));
+                    svg.appendChild(node('path', { class: 'remous', d: `M${f(cx - 13)} ${f(st.y - 27)} Q${f(cx)} ${f(st.y - 35)} ${f(cx + 13)} ${f(st.y - 27)}`, 'stroke-width': .8 }));
                     [-1, 1].forEach(s2 => {
                         const x = cx + s2 * (13 + rnd() * 4), y = st.y + 30 + rnd() * 6;
-                        svg.appendChild(node('path', { class: 'remous', d: `M${f(x)} ${f(y)} q${f(s2 * 4)} -5 ${f(s2 * 8)} -1 q${f(s2 * 2)} 3 ${f(-s2)} 4`, 'stroke-width': .8 },
-                            `--sd: ${(2.6 + rnd() * 1.4).toFixed(2)}s; --sl: -${(rnd() * 3).toFixed(2)}s`));
+                        svg.appendChild(node('path', { class: 'remous', d: `M${f(x)} ${f(y)} q${f(s2 * 4)} -5 ${f(s2 * 8)} -1 q${f(s2 * 2)} 3 ${f(-s2)} 4`, 'stroke-width': .8 }));
                     });
                 });
                 // quelques galets plus petits sur les berges, loin des grands
