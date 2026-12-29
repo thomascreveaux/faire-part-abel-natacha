@@ -1137,7 +1137,7 @@
             Fait avec amour
         </p>
         <!-- Le lagon ferme la page comme les pitons l'ouvrent : récif au loin, lagon calme, écume qui lèche le sable,
-             deux traces de pas côte à côte (tracé par le script, 9 sexies) -->
+             deux traces de pas côte à côte, des filaos au bord de la plage (tracé par le script, 9 sexies) -->
         <div id="lagon" class="decor -mx-6 mt-6 h-44 sm:h-52 text-terracotta-dark" aria-hidden="true"></div>
     </footer>
 
@@ -1995,6 +1995,88 @@
                 node('path', { d: back, fill: 'none', stroke: 'currentColor', 'stroke-width': .7, 'stroke-opacity': .35, 'stroke-dasharray': '26 8 12 10' }, fsvg);
                 foam.appendChild(fsvg);
                 lagon.appendChild(foam);
+
+                // 5. les filaos de la plage, comme à l'Ermitage : immobiles, au premier plan, par-dessus l'eau.
+                //    Un tronc fin et penché, des branches qui montent, des touffes d'aiguilles qui pendent en rideaux ;
+                //    sous chaque touffe, un voile couleur papier cache les rides de l'eau, comme le ferait le feuillage
+                let ts = 71;
+                const tr = () => (ts = (ts * 16807) % 2147483647) / 2147483647;
+                const fil = svgOf(w, h);
+                // [abscisse, taille, sens de la pente] : un filao à gauche sur téléphone, deux bosquets sur grand écran ;
+                // à droite, les pieds restent à 110 px au moins du bord, loin du bouton de musique
+                (wide ? [[w * .035, 1, 1], [w * .105, .7, 1], [Math.min(w * .875, w - 155), .78, -1], [Math.min(w * .925, w - 110), .58, -1]] : [[w * .07, 1, 1]]).forEach(([bx, size, dir]) => {
+                    const by = h - 4 - (1 - size) * (h - shore) * .9, H = Math.min(size * h * .94, by - 3);
+                    const X = u => bx + dir * u * H, Y = v => by - v * H; // en hauteurs d'arbre, depuis le pied
+                    const g = node('g', { fill: 'none', stroke: 'currentColor', 'stroke-linecap': 'round' }, fil);
+                    // l'ombre sur le sable et les aiguilles tombées
+                    node('ellipse', { cx: f(X(.12)), cy: f(by - 1), rx: f(.34 * H), ry: f(.035 * H), fill: 'currentColor', 'fill-opacity': .07, stroke: 'none' }, g);
+                    let litter = '';
+                    for (let k = 0; k < 16; k++) {
+                        const a = tr() * Math.PI, l = 2.5 + tr() * 3.5;
+                        litter += ` M${f(X((tr() - .35) * .55))} ${f(by - 4 + tr() * 6)} l${f(Math.cos(a) * l)} ${f(Math.sin(a) * l * .4)}`;
+                    }
+                    node('path', { d: litter.trim(), 'stroke-width': .6, 'stroke-opacity': .35 }, g);
+                    // la couronne du « pin d'Australie » : conique et irrégulière, faite de petits paquets d'aiguilles étagés le long du tronc
+                    const tufts = [];
+                    [[.43, 4], [.53, 4], [.63, 4], [.73, 3], [.82, 3], [.9, 2], [.97, 1]].forEach(([tier, n]) => {
+                        const hw = .4 * Math.pow((1.02 - tier) / .6, .75); // demi-largeur de l'étage, en hauteurs d'arbre
+                        for (let k = 0; k < n; k++) {
+                            const v = tier + (tr() - .5) * .05, side = n === 1 ? 0 : (k + .5) / n * 2 - 1;
+                            tufts.push({ x: X(.05 * v + (side * .85 + (tr() - .5) * .3) * hw), y: Y(v), v,
+                                         span: (.12 + tr() * .1) * H * (1.1 - .4 * v), len: (.07 + tr() * .07) * H });
+                        }
+                    });
+                    tufts.sort((p, q) => q.v - p.v);
+                    tufts.forEach(t => node('ellipse', { cx: f(t.x), cy: f(t.y + t.len * .42), rx: f(t.span * .52), ry: f(t.len * .56), fill: '#FAF3EE', 'fill-opacity': .78, stroke: 'none' }, g));
+                    // le tronc : un long fût central, effilé, plein de papier pour cacher l'eau derrière lui, puis teinté
+                    const P0 = [X(0), Y(0)], P1 = [X(.02), Y(.43)], P2 = [X(.05), Y(.86)];
+                    const at = t => [0, 1].map(i => (1 - t) * (1 - t) * P0[i] + 2 * t * (1 - t) * P1[i] + t * t * P2[i]);
+                    const left = [], right = [];
+                    for (let k = 0; k <= 10; k++) {
+                        const t = k / 10, p = at(t), q = at(Math.min(1, t + .01)), o = at(Math.max(0, t - .01));
+                        const dx = q[0] - o[0], dy = q[1] - o[1], n = Math.hypot(dx, dy), hw = (.021 - .017 * t) * H * (k === 0 ? 1.5 : 1);
+                        left.push([p[0] - dy / n * hw, p[1] + dx / n * hw]);
+                        right.push([p[0] + dy / n * hw, p[1] - dx / n * hw]);
+                    }
+                    const trunk = 'M' + left.map(p => `${f(p[0])} ${f(p[1])}`).join(' L') + ' L' + right.reverse().map(p => `${f(p[0])} ${f(p[1])}`).join(' L') + ' Z';
+                    node('path', { d: trunk, fill: '#FAF3EE', stroke: 'none' }, g);
+                    node('path', { d: trunk, fill: 'currentColor', 'fill-opacity': .2, 'stroke-width': .8, 'stroke-opacity': .6, 'stroke-linejoin': 'round' }, g);
+                    // l'écorce qui s'écaille : de petits traits obliques le long du fût
+                    let bark = '';
+                    for (let t = .05; t < .78; t += .045 + tr() * .04) {
+                        const p = at(t), hw = (.021 - .017 * t) * H;
+                        bark += ` M${f(p[0] - hw * .8)} ${f(p[1] + 1)} l${f(hw * 1.1)} ${f(-1.6 - tr() * 1.4)}`;
+                    }
+                    node('path', { d: bark.trim(), 'stroke-width': .6, 'stroke-opacity': .45 }, g);
+                    // les branches : elles quittent le fût un peu plus bas que leur paquet d'aiguilles, et montent vers lui
+                    let limbs = '';
+                    tufts.forEach(t => {
+                        const b = at(Math.min(1, Math.max(.34, (t.v - .05 - tr() * .07) / .86)));
+                        limbs += ` M${f(b[0])} ${f(b[1])} Q${f(b[0] + (t.x - b[0]) * .55)} ${f(t.y - .012 * H)} ${f(t.x)} ${f(t.y)}`;
+                    });
+                    node('path', { d: limbs.trim(), 'stroke-width': .75, 'stroke-opacity': .5 }, g);
+                    // les aiguilles : un rameau fin, et des brins de longueurs inégales qui en pendent, un peu écartés
+                    let twigs = '', strands = '';
+                    tufts.forEach(t => {
+                        const x0 = t.x - t.span / 2, x1 = t.x + t.span / 2, y0 = t.y + t.span * (.04 + tr() * .08), y1 = t.y + t.span * (.04 + tr() * .08), cy = t.y - t.span * .05;
+                        twigs += ` M${f(x0)} ${f(y0)} Q${f(t.x)} ${f(cy)} ${f(x1)} ${f(y1)}`;
+                        const n = Math.round(t.span / 1.9);
+                        for (let i = 0; i < n; i++) {
+                            const u = tr();
+                            const px = (1 - u) * (1 - u) * x0 + 2 * u * (1 - u) * t.x + u * u * x1, py = (1 - u) * (1 - u) * y0 + 2 * u * (1 - u) * cy + u * u * y1;
+                            const L = t.len * (.4 + .6 * tr()) * (1 - .45 * Math.abs(u - .5)), dx = (u - .5) * t.span * .14 + (tr() - .5) * 3;
+                            strands += ` M${f(px)} ${f(py + (tr() - .5) * 2)} q${f(dx * .1)} ${f(L * .5)} ${f(dx)} ${f(L)}`;
+                        }
+                    });
+                    node('path', { d: twigs.trim(), 'stroke-width': .55, 'stroke-opacity': .4 }, g);
+                    node('path', { d: strands.trim(), 'stroke-width': .5, 'stroke-opacity': .5 }, g);
+                    // quelques petits cônes accrochés aux rameaux
+                    for (let k = 0; k < 3; k++) {
+                        const t = tufts[Math.floor(tr() * tufts.length)];
+                        node('circle', { cx: f(t.x + (tr() - .5) * t.span * .6), cy: f(t.y + 1.5), r: 1.1, fill: 'currentColor', 'fill-opacity': .45, stroke: 'none' }, g);
+                    }
+                });
+                lagon.appendChild(fil);
             };
             build();
             new ResizeObserver(build).observe(lagon);
