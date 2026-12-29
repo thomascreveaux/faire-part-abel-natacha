@@ -451,9 +451,9 @@
         #lagon .belt { animation: belt var(--bd, 40s) linear infinite paused; }
         #lagon .belt.rev { animation-direction: reverse; }
         @keyframes belt { to { transform: translateX(-240px); } }
-        #lagon .glints { width: 100%; height: 100%; opacity: 0; animation: glint var(--gd, 4s) ease-in-out var(--gl, 0s) infinite paused; }
+        #lagon .glints { width: 100%; height: 100%; opacity: 0; animation: lagon-glint var(--gd, 4s) ease-in-out var(--gl, 0s) infinite paused; }
         #lagon .glints i { position: absolute; height: 1.5px; border-radius: 1px; background: #D4AF37; }
-        @keyframes glint { 0%, 100% { opacity: 0; } 50% { opacity: .9; } }
+        @keyframes lagon-glint { 0%, 100% { opacity: 0; } 50% { opacity: .9; } }
         #lagon .foam { animation: lap 7.5s ease-in-out infinite paused; }
         @keyframes lap {
             0% { transform: translateY(-7px); opacity: .45; }
@@ -490,8 +490,8 @@
 
         /* Pétales qui se détachent du flamboyant et tombent en tournoyant */
         .fall { position: absolute; width: 9px; height: 15px; opacity: 0; }
-        .petal-rain.active .fall { animation: fall var(--fd, 8s) cubic-bezier(.35, 0, .7, 1) var(--fdl, 0s) infinite; }
-        @keyframes fall {
+        .petal-rain.active .fall { animation: petal-fall var(--fd, 8s) cubic-bezier(.35, 0, .7, 1) var(--fdl, 0s) infinite; }
+        @keyframes petal-fall {
             0% { transform: translate(0, 0) rotate(0); opacity: 0; }
             6% { opacity: .95; }
             80% { opacity: .85; }
