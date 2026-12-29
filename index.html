@@ -168,8 +168,11 @@
             91% { transform: scaleX(1); }
         }
 
+        /* Hors écran, rien ne boucle : la classe idle est posée par un seul observateur (section 9 septies) */
+        .idle, .idle *, .idle *::before, .idle *::after { animation-play-state: paused !important; }
+
         /* Queue de baleine : elle tangue doucement avant de sonder */
-        .dive { transform-origin: 50% 90%; animation: dive 9s ease-in-out infinite alternate; }
+        .dive { position: relative; transform-origin: 50% 90%; animation: dive 9s ease-in-out infinite alternate; }
         @keyframes dive {
             from { transform: translateY(0) rotate(-1.2deg); }
             to { transform: translateY(5px) rotate(1.2deg); }
@@ -271,14 +274,14 @@
         .vine-flower { transform: scale(0) rotate(-70deg); transition: transform 1.6s cubic-bezier(.2, .9, .3, 1.1) .2s; }
         .vine-leaf.open, .vine-flower.open { transform: none; }
         .vine-union { transition-duration: 2.4s; transition-delay: .1s; }
-        #vines-svg.instant .vine-leaf, #vines-svg.instant .vine-flower { transition: none; }
+        #vines.instant .vine-leaf, #vines.instant .vine-flower, #vines.instant .union-halo { transition: none; }
 
         @media (prefers-reduced-motion: reduce) {
             .sun-glow, .plant, .foil { animation: none !important; }
             .plant path, .plant .nuts circle { stroke-dashoffset: 0; opacity: 1; transition: none !important; }
             h1.names-write, body.is-open h1.names-write { -webkit-mask-image: none; mask-image: none; transition: none; }
             #quote .w { opacity: 1; transition: none; }
-            .vine-leaf, .vine-flower { transform: none; transition: none; }
+            .vine-leaf, .vine-flower, .union-halo { transform: none; transition: none; }
             #petals { display: none; }
         }
 
@@ -478,7 +481,14 @@
         .cloud { position: absolute; left: 0; animation: drift var(--cd, 120s) linear var(--cdl, 0s) infinite; will-change: transform; }
         @keyframes drift { from { transform: translateX(-40vw); } to { transform: translateX(110vw); } }
 
-        /* Baleine : la houle ondule (SMIL), l'eau coule des pointes, les gouttes tombent et font des ronds dans l'eau */
+        /* Baleine : la houle glisse (tapis roulant, découpé par un masque aux bouts et au pied de la queue),
+           l'eau coule des pointes, les gouttes tombent et font des ronds dans l'eau */
+        .houle { position: absolute; left: 0; top: 0; width: 100%; aspect-ratio: 200 / 110; opacity: 0; transition: opacity 2s ease .6s; pointer-events: none; }
+        .draw-on.active + .houle { opacity: 1; }
+        .houle .ligne { position: absolute; overflow: hidden; -webkit-mask-image: var(--m); mask-image: var(--m); }
+        .houle svg { position: absolute; left: 0; top: 0; height: 100%; fill: none; stroke: currentColor; stroke-linecap: round; animation: houle var(--hd, 5s) linear infinite; }
+        .houle .rev svg { animation-direction: reverse; }
+        @keyframes houle { to { transform: translateX(-20%); } }
         .draw-on.active .stream { stroke-dasharray: .05 .07; animation: stream 1.1s linear infinite; }
         @keyframes stream { to { stroke-dashoffset: -.24; } }
         .draw-on .drop { opacity: 0; }
@@ -498,12 +508,17 @@
             100% { transform: translate(var(--fx, 40px), 190px) rotate(300deg); opacity: 0; }
         }
 
-        /* Feuilles et fleurs des lianes : elles se bercent autour de leur point d'attache ; les fleurs respirent */
-        .live > .sway { animation: leaf-sway var(--sd, 4s) ease-in-out var(--sp, 0s) infinite alternate; }
-        .vine-flower.live > .sway { animation-name: bloom; }
+        /* Feuilles et fleurs des lianes de l'écran d'ouverture : elles se bercent autour de leur point d'attache ; les fleurs respirent.
+           Celles de la page ne bougent plus une fois poussées : animées dans un dessin haut de toute la page, elles le faisaient repeindre à chaque image */
+        #cover .live > .sway { animation: leaf-sway var(--sd, 4s) ease-in-out var(--sp, 0s) infinite alternate; }
+        #cover .vine-flower.live > .sway { animation-name: bloom; }
         @keyframes leaf-sway { from { transform: rotate(-5deg); } to { transform: rotate(6deg); } }
         @keyframes bloom { from { transform: rotate(-8deg) scale(.95); } to { transform: rotate(8deg) scale(1.05); } }
-        .union-halo.open { animation: breathe 4.5s ease-in-out infinite alternate; }
+        /* halo de la fleur commune : un bloc HTML sous le dessin des lianes, que la carte graphique estompe sans rien repeindre */
+        .union-halo { position: absolute; pointer-events: none; background: radial-gradient(closest-side, rgba(230, 202, 122, .6), rgba(230, 202, 122, 0));
+                      transform: scale(0); transition: transform 2.4s cubic-bezier(.2, .9, .3, 1.1) .1s; }
+        .union-halo.open { transform: none; animation: breathe 4.5s ease-in-out infinite alternate; }
+        #vines-svg { position: relative; } /* au-dessus du halo */
         @keyframes breathe { from { opacity: .55; } to { opacity: 1; } }
 
         /* Imposte de l'écran d'ouverture : un reflet traverse les vitres, de gauche à droite, toutes les sept secondes */
@@ -841,14 +856,6 @@
                     <g class="ink" stroke-width="1.8">
                         <path pathLength="1" d="M92 98 C93 86 94 74 96 62 C80 58 50 46 22 24 Q30 30 38 29 Q46 33 54 33 Q62 38 70 38 Q78 43 86 43 Q94 48 100 50"/>
                         <path pathLength="1" d="M108 98 C107 86 106 74 104 62 C120 58 150 46 178 24 Q170 30 162 29 Q154 33 146 33 Q138 38 130 38 Q122 43 114 43 Q106 48 100 50"/>
-                        <path pathLength="1" stroke-width="1" d="M44 98 C56 94 66 102 78 98 C86 95 90 99 96 99 M104 99 C110 99 114 95 122 98 C134 102 144 94 156 98">
-                            <animate class="swell" attributeName="d" dur="4.6s" repeatCount="indefinite" calcMode="spline" keyTimes="0;.5;1" keySplines=".45 0 .55 1;.45 0 .55 1"
-                                values="M44 98 C56 94 66 102 78 98 C86 95 90 99 96 99 M104 99 C110 99 114 95 122 98 C134 102 144 94 156 98;M44 98 C56 102 66 94 78 98 C86 101 90 97 96 99 M104 99 C110 99 114 103 122 98 C134 94 144 102 156 98;M44 98 C56 94 66 102 78 98 C86 95 90 99 96 99 M104 99 C110 99 114 95 122 98 C134 102 144 94 156 98"/>
-                        </path>
-                        <path pathLength="1" stroke-width=".9" d="M24 106 C40 102 52 109 68 106 M132 106 C148 109 160 102 176 106 M84 102 C92 104 108 104 116 102">
-                            <animate class="swell" attributeName="d" dur="5.8s" repeatCount="indefinite" calcMode="spline" keyTimes="0;.5;1" keySplines=".45 0 .55 1;.45 0 .55 1"
-                                values="M24 106 C40 102 52 109 68 106 M132 106 C148 109 160 102 176 106 M84 102 C92 104 108 104 116 102;M24 106 C40 109 52 103 68 106 M132 106 C148 103 160 109 176 106 M84 102 C92 100 108 100 116 102;M24 106 C40 102 52 109 68 106 M132 106 C148 109 160 102 176 106 M84 102 C92 104 108 104 116 102"/>
-                        </path>
                         <path pathLength="1" class="stream" stroke-width=".7" stroke-opacity=".7" d="M24 30 C23 42 24 52 26 62 M176 30 C177 42 176 52 174 62"/>
                     </g>
                     <path pathLength="1" class="gold" stroke-width="1" d="M42 33 C58 41 74 47 90 53 M158 33 C142 41 126 47 110 53"/>
@@ -862,6 +869,11 @@
                         <ellipse class="ripple" cx="174" cy="99" rx="5" ry="1.3" style="animation-delay: -.25s"/>
                     </g>
                 </svg>
+                <!-- la houle : deux lignes de vagues qui glissent d'une période, en sens contraires -->
+                <div class="houle">
+                    <div class="ligne" style="left: 22%; top: 85.45%; width: 56%; height: 7.27%; --m: linear-gradient(90deg, transparent 0%, #000 12.5%, #000 41.07%, transparent 44.64%, transparent 55.36%, #000 58.93%, #000 87.5%, transparent 100%); --hd: 4.6s;"><svg viewBox="0 0 140 8" style="width: 125%" stroke-width="1"><path d="M0 1.8 C5.1 1.8 8.9 6.2 14.0 6.2 C19.1 6.2 22.9 1.8 28.0 1.8 C33.1 1.8 36.9 6.2 42.0 6.2 C47.1 6.2 50.9 1.8 56.0 1.8 C61.1 1.8 64.9 6.2 70.0 6.2 C75.1 6.2 78.9 1.8 84.0 1.8 C89.1 1.8 92.9 6.2 98.0 6.2 C103.1 6.2 106.9 1.8 112.0 1.8 C117.1 1.8 120.9 6.2 126.0 6.2 C131.1 6.2 134.9 1.8 140.0 1.8"/></svg></div>
+                    <div class="ligne rev" style="left: 12%; top: 92.73%; width: 76%; height: 7.27%; --m: linear-gradient(90deg, transparent 0%, #000 10.53%, #000 26.32%, transparent 30.26%, transparent 38.16%, #000 42.11%, #000 57.89%, transparent 61.84%, transparent 69.74%, #000 73.68%, #000 89.47%, transparent 100%); --hd: 5.8s;"><svg viewBox="0 0 190 8" style="width: 125%" stroke-width="0.9"><path d="M0 2.2 C6.9 2.2 12.1 5.8 19.0 5.8 C25.9 5.8 31.1 2.2 38.0 2.2 C44.9 2.2 50.1 5.8 57.0 5.8 C63.9 5.8 69.1 2.2 76.0 2.2 C82.9 2.2 88.1 5.8 95.0 5.8 C101.9 5.8 107.1 2.2 114.0 2.2 C120.9 2.2 126.1 5.8 133.0 5.8 C139.9 5.8 145.1 2.2 152.0 2.2 C158.9 2.2 164.1 5.8 171.0 5.8 C177.9 5.8 183.1 2.2 190.0 2.2"/></svg></div>
+                </div>
             </div>
         </div>
 
@@ -1790,6 +1802,10 @@
         const cliffLive = new IntersectionObserver(entries => entries.forEach(e => e.target.classList.toggle('live', e.isIntersecting)), { rootMargin: '80px 0px' });
         ['falaise', 'vacoas'].forEach(id => { const el = document.getElementById(id); if (el) cliffLive.observe(el); });
 
+        // 9 septies. Hors écran, rien ne boucle : en-tête, citation, falaise, flamboyant, pied de page et ciel étoilé se figent dès qu'on les quitte
+        const idle = new IntersectionObserver(entries => entries.forEach(e => e.target.classList.toggle('idle', !e.isIntersecting)), { rootMargin: '100px 0px' });
+        document.querySelectorAll('#hero, #invitation, #falaise, #venue, footer, #stars').forEach(el => idle.observe(el));
+
         // 9 sexies. Le lagon en bas de page, tracé à la largeur réelle (retracé si elle change)
         const lagon = document.getElementById('lagon');
         if (lagon) {
@@ -1965,7 +1981,10 @@
             const footer = document.querySelector('footer');
             const union = document.getElementById('union');
             const COLORS = ['#A04020', '#B08D26']; // terracotta foncé à gauche, or foncé à droite
-            let built = null, key = '', visible = false, liveAt = -Infinity;
+            let built = null, key = '', visible = false;
+            const halo = document.createElement('div');
+            halo.className = 'union-halo';
+            layer.insertBefore(halo, svg);
             let tipY = -Infinity, finale = 0, finaleStarted = false, finaleDone = false;
             const node = svgNode, leaf = vanillaLeaf, flower = vanillaFlower, sprig = vanillaSprig;
             const { POD, ROOT } = VANILLA;
@@ -2014,9 +2033,6 @@
                 const FADE = 0.25;
 
                 const defs = node('defs', {}, svg);
-                const glow = node('radialGradient', { id: 'union-glow' }, defs);
-                node('stop', { offset: 0, 'stop-color': '#E6CA7A', 'stop-opacity': .6 }, glow);
-                node('stop', { offset: 1, 'stop-color': '#E6CA7A', 'stop-opacity': 0 }, glow);
                 const CREAM = '#FAF3EE';
                 // couleur de chaque tige le long de la page : arrêts francs (deux arrêts au même endroit)
                 [0, 1].forEach(k => {
@@ -2109,8 +2125,8 @@
                 // La fleur commune, là où les deux lianes se rejoignent
                 const unionGroup = node('g', {}, svg);
                 const fy = uy - 32; // la fleur commune, au-dessus de l'entrelacs
-                const halo = node('circle', { cx: ux, cy: fy, r: wide ? 72 : 50, fill: 'url(#union-glow)', class: 'vine-flower vine-union union-halo' }, unionGroup);
-                halo.style.transformOrigin = `${ux}px ${fy}px`;
+                const r = wide ? 72 : 50;
+                Object.assign(halo.style, { left: `${ux - r}px`, top: `${fy - r}px`, width: `${2 * r}px`, height: `${2 * r}px` });
                 const unionParts = [
                     leaf(unionGroup, ux, yJoin - 6, 200, 0.8, COLORS[0]),
                     leaf(unionGroup, ux, yJoin - 12, -20, 0.8, COLORS[1]),
@@ -2118,10 +2134,7 @@
                     flower(unionGroup, ux, fy, 0, wide ? 3.3 : 2.5, ' vine-union'),
                 ];
                 unionParts.slice(0, 2).forEach((l, k) => { l.parentNode.setAttribute('stroke', COLORS[k]); l.parentNode.setAttribute('stroke-opacity', .6); });
-                // tout ce qui peut se bercer, avec sa hauteur dans la page : seuls ceux proches de l'écran s'animent
-                const live = vinesBuilt.flatMap(v => v.items).concat(unionParts.map(el => ({ el, y: fy })));
-                built = { vines: vinesBuilt, yTurn, unionParts, live, union: [ux, fy] };
-                liveAt = -Infinity;
+                built = { vines: vinesBuilt, yTurn, unionParts, union: [ux, fy] };
             }
 
             const grownLen = v => v.cum[Math.max(0, Math.min(v.descEnd, Math.round((tipY - v.y0) / 6)))] * (tipY > v.y0 ? 1 : 0);
@@ -2164,9 +2177,9 @@
                 layer.style.height = height;
                 if (built && fresh === key) return;
                 build();
-                svg.classList.add('instant'); // ce qui avait déjà poussé réapparaît sans rejouer l'animation
+                layer.classList.add('instant'); // ce qui avait déjà poussé réapparaît sans rejouer l'animation
                 render();
-                requestAnimationFrame(() => requestAnimationFrame(() => svg.classList.remove('instant')));
+                requestAnimationFrame(() => requestAnimationFrame(() => layer.classList.remove('instant')));
             }
 
             scrollEffects.push(({ y, vh }) => {
@@ -2184,14 +2197,6 @@
                 };
             });
 
-            // les feuilles et les fleurs ne se bercent qu'aux abords de l'écran : le téléphone n'anime pas toute la page
-            if (!reduceMotion) scrollEffects.push(({ y, vh }) => {
-                if (!visible || !built || Math.abs(y - liveAt) < 60) return null;
-                liveAt = y;
-                const top = y - 200, bottom = y + vh + 200;
-                return () => built.live.forEach(it => it.el.classList.toggle('live', it.y > top && it.y < bottom));
-            });
-
             let resizeTimer;
             window.addEventListener('resize', () => { clearTimeout(resizeTimer); resizeTimer = setTimeout(rebuild, 250); });
             if (document.fonts) document.fonts.ready.then(rebuild);
@@ -2204,7 +2209,7 @@
                     if (reduceMotion) { // tout est déjà poussé, sans mouvement
                         finaleStarted = finaleDone = true;
                         finale = 1;
-                        svg.classList.add('instant');
+                        layer.classList.add('instant');
                     }
                     render();
                     layer.classList.remove('opacity-0');
@@ -2344,8 +2349,6 @@
 
         petals.start(); // les pétales tombent déjà devant l'écran d'ouverture
         petals.setEmitter(vines.unionPoint);
-        // la houle de la baleine est animée en SVG (SMIL), que la préférence « réduire les animations » n'arrête pas d'elle-même
-        if (reduceMotion) document.querySelectorAll('svg').forEach(svg => svg.pauseAnimations && svg.pauseAnimations());
         requestScrollEffects();
     </script>
 </body>
