@@ -179,8 +179,9 @@
         .gecko { position: absolute; top: 0; transform: translateX(-50%); will-change: transform; }
         .gecko-turn { transition: transform .6s ease; }
         .gecko.going-down .gecko-turn { transform: rotate(180deg); }
-        .gecko.walking svg { animation: sway .32s ease-in-out infinite alternate; }
-        @keyframes sway {
+        .gecko.walking svg { animation: waddle .32s ease-in-out infinite alternate; }
+        /* nom propre au gecko : un second @keyframes « sway » (cocotier, fanjan) écrasait celui-ci */
+        @keyframes waddle {
             from { transform: rotate(-4deg); }
             to { transform: rotate(4deg); }
         }
