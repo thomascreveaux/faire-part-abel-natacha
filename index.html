@@ -536,6 +536,23 @@
         .union-halo.open { transform: none; animation: breathe 4.5s ease-in-out infinite alternate; }
         #vines-svg { position: relative; } /* au-dessus du halo */
         @keyframes breathe { from { opacity: .55; } to { opacity: 1; } }
+        /* Pluie de pétales : chaque flocon est un petit bloc que la carte graphique fait tomber, osciller, tourner et se retourner */
+        #petals { contain: strict; }
+        #petals i { display: block; }
+        #petals .flake { position: absolute; top: 0; }
+        #petals .flake svg { display: block; overflow: visible; }
+        #petals .dust { border-radius: 50%; background: #D4AF37; }
+        /* Poussière d'or qui monte de la fleur commune : chaque grain est une colonne invisible aussi haute que sa montée,
+           le grain dessiné en haut ; translateY(-100%) l'élève d'autant, quelle que soit sa hauteur */
+        .union-motes { position: absolute; pointer-events: none; }
+        .union-motes > i { position: absolute; top: 0; display: block; }
+        .union-motes > i > i { display: block; margin: 0 auto; opacity: 0; }
+        .union-motes > i > i::before { content: ''; display: block; width: 100%; aspect-ratio: 1; border-radius: 50%; background: #D4AF37; }
+        .union-motes.open > i { animation: mote-sway var(--sd) ease-in-out var(--sdl) infinite alternate; }
+        .union-motes.open > i > i { animation: mote-rise var(--md) linear var(--mdl) infinite; }
+        @keyframes mote-sway { from { transform: translateX(-50%); } to { transform: translateX(50%); } }
+        @keyframes mote-rise { 0% { transform: none; opacity: 0; } 25% { opacity: .53; } 50% { opacity: .75; } 75% { opacity: .53; } 100% { transform: translateY(-100%); opacity: 0; } }
+        @media (prefers-reduced-motion: reduce) { .union-motes { display: none; } }
 
         /* Imposte de l'écran d'ouverture : un reflet traverse les vitres, de gauche à droite, toutes les sept secondes */
         #cover.drawn .pane { animation: glint 7s ease-in-out infinite both; }
@@ -1129,7 +1146,7 @@
     <div id="vines" class="decor absolute left-0 top-0 w-full h-0 z-[1] overflow-hidden opacity-0 transition-opacity duration-1000" aria-hidden="true">
         <svg id="vines-svg" class="block"></svg>
     </div>
-    <canvas id="petals" class="fixed inset-0 w-full h-full pointer-events-none z-[8]" aria-hidden="true"></canvas>
+    <div id="petals" class="fixed inset-0 overflow-hidden pointer-events-none z-[8]" aria-hidden="true"><canvas id="sparks" class="absolute inset-0 w-full h-full"></canvas></div>
 
     <!-- Lever du soleil : le bleu de la nuit sous la ligne de l'aube, la teinte d'ensemble, les étoiles et l'éclat du soleil -->
     <div id="dawn" class="absolute inset-0 overflow-hidden pointer-events-none z-[30]" aria-hidden="true"><div class="dawn-shade"></div></div>
@@ -2036,6 +2053,21 @@
             const halo = document.createElement('div');
             halo.className = 'union-halo';
             layer.insertBefore(halo, svg);
+            // poussière d'or qui monte lentement de la fleur commune, en ondoyant : sept grains en boucle, un nouveau toutes les 0,6 s environ
+            const motes = document.createElement('div');
+            motes.className = 'union-motes';
+            for (let i = 0; i < 7; i++) {
+                const sway = 5 + Math.random() * 9, life = 3 + Math.random() * 2.5, rise = (9 + Math.random() * 12) * life;
+                const col = document.createElement('i'), grain = document.createElement('i');
+                col.style.cssText = `left: ${(40 * Math.random() - sway).toFixed(1)}px; top: ${(18 * Math.random()).toFixed(1)}px; width: ${(2 * sway).toFixed(1)}px;`
+                                  + ` --sd: ${(Math.PI / 1.3).toFixed(2)}s; --sdl: ${(-Math.random() * 4.8).toFixed(2)}s`;
+                grain.style.cssText = `width: ${(1.4 + Math.random() * 2.2).toFixed(1)}px; height: ${rise.toFixed(0)}px; --md: ${life.toFixed(2)}s; --mdl: ${(-i * life / 7).toFixed(2)}s`;
+                col.append(grain);
+                motes.append(col);
+            }
+            layer.append(motes);
+            idle.observe(motes);
+            idle.observe(halo);
             let tipY = -Infinity, finale = 0, finaleStarted = false, finaleDone = false;
             const node = svgNode, leaf = vanillaLeaf, flower = vanillaFlower, sprig = vanillaSprig;
             const { POD, ROOT } = VANILLA;
@@ -2178,14 +2210,16 @@
                 const fy = uy - 32; // la fleur commune, au-dessus de l'entrelacs
                 const r = wide ? 72 : 50;
                 Object.assign(halo.style, { left: `${ux - r}px`, top: `${fy - r}px`, width: `${2 * r}px`, height: `${2 * r}px` });
+                Object.assign(motes.style, { left: `${ux - 20}px`, top: `${fy - 9}px`, width: '40px', height: '18px' });
                 const unionParts = [
                     leaf(unionGroup, ux, yJoin - 6, 200, 0.8, COLORS[0]),
                     leaf(unionGroup, ux, yJoin - 12, -20, 0.8, COLORS[1]),
                     halo,
                     flower(unionGroup, ux, fy, 0, wide ? 3.3 : 2.5, ' vine-union'),
+                    motes,
                 ];
                 unionParts.slice(0, 2).forEach((l, k) => { l.parentNode.setAttribute('stroke', COLORS[k]); l.parentNode.setAttribute('stroke-opacity', .6); });
-                built = { vines: vinesBuilt, yTurn, unionParts, union: [ux, fy] };
+                built = { vines: vinesBuilt, yTurn, unionParts };
             }
 
             const grownLen = v => v.cum[Math.max(0, Math.min(v.descEnd, Math.round((tipY - v.y0) / 6)))] * (tipY > v.y0 ? 1 : 0);
@@ -2266,20 +2300,20 @@
                     layer.classList.remove('opacity-0');
                     requestScrollEffects();
                 },
-                // la fleur commune, en coordonnées d'écran, une fois ouverte et visible ; sinon null
-                unionPoint() {
-                    if (!finaleDone || !built) return null;
-                    const y = built.union[1] - window.scrollY;
-                    return y > -40 && y < window.innerHeight + 40 ? [built.union[0], y] : null;
-                },
             };
         })();
 
-        // 13. Pétales de flamboyant et poussière d'or qui tombent lentement devant la page
+        // 13. Pétales de flamboyant et poussière d'or qui tombent lentement devant la page.
+        //     Chaque flocon est un petit bloc animé par la carte graphique : rien n'est redessiné image par image.
+        //     Le canevas ne sert qu'aux gerbes d'or, et sa boucle s'arrête dès qu'elles sont retombées.
         const petals = (() => {
-            const canvas = document.getElementById('petals');
+            const layer = document.getElementById('petals');
+            const canvas = document.getElementById('sparks');
             const ctx = canvas.getContext('2d');
-            let w = 0, h = 0, flakes = [], sparks = [], motes = [], running = false, last = 0, emitter = null, moteClock = 0;
+            // pétale de flamboyant pour une taille 1 : un onglet étroit, puis un limbe arrondi au bord ondulé, et sa nervure
+            const PETAL = 'M0 .6C-.06 .32-.1 .16-.22 .05C-.56-.1-.6-.52-.32-.62C-.22-.73-.09-.6 0-.67C.09-.74 .21-.7 .32-.62C.6-.52 .56-.1 .22 .05C.1 .16 .06 .32 0 .6Z';
+            const VEIN = 'M0 .45Q.04-.1 0-.52';
+            let w = 0, h = 0, sparks = [], running = false, looping = false, last = 0;
             function resize() {
                 const dpr = Math.min(2, window.devicePixelRatio || 1);
                 w = window.innerWidth;
@@ -2288,63 +2322,57 @@
                 canvas.height = Math.round(h * dpr);
                 ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
             }
-            function flake(anywhere) {
-                const petal = Math.random() < 0.8;
-                // sur grand écran, les pétales tombent surtout dans les marges, loin des textes
-                const side = w >= 1024 && Math.random() < 0.75;
-                const x = side ? (Math.random() < 0.5 ? Math.random() * w * 0.26 : w - Math.random() * w * 0.26) : Math.random() * w;
-                return {
-                    petal, x, y: anywhere ? Math.random() * h : -20 - Math.random() * 80,
-                    size: petal ? 8 + Math.random() * 4.5 : 0.9 + Math.random() * 0.9,
-                    tint: 0.3 + Math.random() * 0.15,
-                    vy: petal ? 16 + Math.random() * 16 : 8 + Math.random() * 10,
-                    sway: 14 + Math.random() * 26, period: 4 + Math.random() * 4, phase: Math.random() * 6.3,
-                    rot: Math.random() * 6.3, spin: (Math.random() - 0.5) * 1.4, flip: 1.6 + Math.random() * 2.4,
-                };
+            // une boucle sans fin, démarrée à un instant pris au hasard (pour une boucle aller-retour, le cycle dure deux fois `half`)
+            const loop = (el, frames, half, opts) => el.animate(frames, { duration: half * 1000, iterations: Infinity, delay: -Math.random() * half * 2000, ...opts });
+            // sur grand écran, les pétales tombent surtout dans les marges, loin des textes
+            function place(f) {
+                const side = window.innerWidth >= 1024 && Math.random() < 0.75;
+                const x = side ? (Math.random() < 0.5 ? Math.random() * 26 : 100 - Math.random() * 26) : Math.random() * 100;
+                f.el.style.left = `${x.toFixed(2)}%`;
             }
+            // une traversée de l'écran ; à l'arrivée, le flocon repart d'en haut, ailleurs
+            function fall(f, from) {
+                const vh = window.innerHeight, duration = (vh + 60) / f.vy * 1000;
+                const a = f.el.animate([{ transform: 'translateY(-30px)' }, { transform: `translateY(${vh + 30}px)` }], { duration, easing: 'linear' });
+                a.currentTime = from * duration;
+                a.onfinish = () => { place(f); fall(f, 0); };
+            }
+            function flake() {
+                const petal = Math.random() < 0.8;
+                const size = petal ? 8 + Math.random() * 4.5 : 0.9 + Math.random() * 0.9;
+                const el = document.createElement('i'), swing = document.createElement('i');
+                el.className = 'flake';
+                el.append(swing);
+                const sway = 14 + Math.random() * 26, period = 4 + Math.random() * 4;
+                loop(swing, [{ transform: `translateX(${-sway.toFixed(1)}px)` }, { transform: `translateX(${sway.toFixed(1)}px)` }], period / 2, { direction: 'alternate', easing: 'ease-in-out' });
+                if (petal) {
+                    const turn = document.createElement('i');
+                    const spin = (Math.random() - 0.5) * 1.4, r0 = Math.random() * 360, dir = spin < 0 ? -360 : 360;
+                    loop(turn, [{ transform: `rotate(${r0.toFixed(0)}deg)` }, { transform: `rotate(${(r0 + dir).toFixed(0)}deg)` }], 2 * Math.PI / Math.max(0.12, Math.abs(spin)), { easing: 'linear' });
+                    const sw = (0.7 / size).toFixed(3);
+                    turn.innerHTML = `<svg viewBox="-.62 -.76 1.24 1.38" width="${(1.24 * size).toFixed(1)}" height="${(1.38 * size).toFixed(1)}">`
+                        + `<path d="${PETAL}" fill="#C85A32" fill-opacity="${(0.3 + Math.random() * 0.15).toFixed(2)}" stroke="#A04020" stroke-opacity=".55" stroke-width="${sw}"/>`
+                        + `<path d="${VEIN}" fill="none" stroke="#A04020" stroke-opacity=".3" stroke-width="${sw}"/></svg>`;
+                    // le pétale se retourne en tombant
+                    const flip = 1.6 + Math.random() * 2.4;
+                    loop(turn.firstChild, [{ transform: 'scaleX(1)' }, { transform: 'scaleX(-1)' }], flip / 2, { direction: 'alternate', easing: 'ease-in-out' });
+                    swing.append(turn);
+                } else {
+                    // la poussière d'or scintille, discrète
+                    const dot = document.createElement('i');
+                    dot.className = 'dust';
+                    dot.style.width = dot.style.height = `${(2 * size).toFixed(1)}px`;
+                    loop(dot, [{ opacity: 0.05 }, { opacity: 0.55 }], Math.PI / 3, { direction: 'alternate', easing: 'ease-in-out' });
+                    swing.append(dot);
+                }
+                layer.append(el);
+                return { el, vy: petal ? 16 + Math.random() * 16 : 8 + Math.random() * 10 };
+            }
+            // les gerbes d'or : dessinées sur le canevas tant qu'il reste une étincelle, puis la boucle s'arrête
             function frame(now) {
                 const dt = Math.min(0.05, (now - last) / 1000);
-                const t = now / 1000;
                 last = now;
                 ctx.clearRect(0, 0, w, h);
-                flakes.forEach((f, i) => {
-                    f.y += f.vy * dt;
-                    f.rot += f.spin * dt;
-                    if (f.y > h + 20) flakes[i] = flake(false);
-                    ctx.save();
-                    ctx.translate(f.x + Math.sin(t * 2 * Math.PI / f.period + f.phase) * f.sway, f.y);
-                    ctx.rotate(f.rot);
-                    if (f.petal) {
-                        ctx.scale(Math.cos(t * 2 * Math.PI / f.flip + f.phase), 1); // le pétale se retourne en tombant
-                        // pétale de flamboyant : un onglet étroit, puis un limbe arrondi au bord ondulé
-                        const s = f.size;
-                        ctx.beginPath();
-                        ctx.moveTo(0, s * 0.6);
-                        ctx.bezierCurveTo(-s * 0.06, s * 0.32, -s * 0.1, s * 0.16, -s * 0.22, s * 0.05);
-                        ctx.bezierCurveTo(-s * 0.56, -s * 0.1, -s * 0.6, -s * 0.52, -s * 0.32, -s * 0.62);
-                        ctx.bezierCurveTo(-s * 0.22, -s * 0.73, -s * 0.09, -s * 0.6, 0, -s * 0.67);
-                        ctx.bezierCurveTo(s * 0.09, -s * 0.74, s * 0.21, -s * 0.7, s * 0.32, -s * 0.62);
-                        ctx.bezierCurveTo(s * 0.6, -s * 0.52, s * 0.56, -s * 0.1, s * 0.22, s * 0.05);
-                        ctx.bezierCurveTo(s * 0.1, s * 0.16, s * 0.06, s * 0.32, 0, s * 0.6);
-                        ctx.fillStyle = `rgba(200, 90, 50, ${f.tint.toFixed(2)})`;
-                        ctx.fill();
-                        ctx.strokeStyle = 'rgba(160, 64, 32, .55)';
-                        ctx.lineWidth = 0.7;
-                        ctx.stroke();
-                        ctx.beginPath(); // la nervure centrale
-                        ctx.moveTo(0, s * 0.45);
-                        ctx.quadraticCurveTo(s * 0.04, -s * 0.1, 0, -s * 0.52);
-                        ctx.strokeStyle = 'rgba(160, 64, 32, .3)';
-                        ctx.stroke();
-                    } else {
-                        ctx.globalAlpha = 0.3 + 0.25 * Math.sin(t * 3 + f.phase); // la poussière d'or scintille, discrète
-                        ctx.fillStyle = '#D4AF37';
-                        ctx.beginPath();
-                        ctx.arc(0, 0, f.size, 0, 2 * Math.PI);
-                        ctx.fill();
-                    }
-                    ctx.restore();
-                });
                 sparks = sparks.filter(p => (p.life += dt) < p.max);
                 sparks.forEach(p => {
                     p.vx *= 1 - 1.8 * dt;
@@ -2357,49 +2385,39 @@
                     ctx.arc(p.x, p.y, p.r, 0, 2 * Math.PI);
                     ctx.fill();
                 });
-                // poussière d'or qui monte lentement de la fleur commune, en ondoyant
-                if (emitter && (moteClock += dt) > 0.6) {
-                    moteClock = 0;
-                    const p = emitter();
-                    if (p) motes.push({ x: p[0] + (Math.random() - 0.5) * 40, y: p[1] + (Math.random() - 0.5) * 18, vy: -(9 + Math.random() * 12),
-                                        sway: 5 + Math.random() * 9, phase: Math.random() * 6.3, r: 0.7 + Math.random() * 1.1, life: 0, max: 3 + Math.random() * 2.5 });
-                }
-                motes = motes.filter(m => (m.life += dt) < m.max);
-                motes.forEach(m => {
-                    m.y += m.vy * dt;
-                    ctx.globalAlpha = 0.75 * Math.sin(Math.PI * m.life / m.max);
-                    ctx.fillStyle = '#D4AF37';
-                    ctx.beginPath();
-                    ctx.arc(m.x + Math.sin(t * 1.3 + m.phase) * m.sway, m.y, m.r, 0, 2 * Math.PI);
-                    ctx.fill();
-                });
                 ctx.globalAlpha = 1;
-                requestAnimationFrame(frame);
+                looping = sparks.length > 0;
+                if (looping) requestAnimationFrame(frame);
             }
             return {
                 start() {
                     if (reduceMotion || running) return;
                     running = true;
                     resize();
-                    flakes = Array.from({ length: w < 640 ? 9 : 16 }, () => flake(true));
                     window.addEventListener('resize', resize);
-                    last = performance.now();
-                    requestAnimationFrame(frame);
+                    for (let i = 0, n = window.innerWidth < 640 ? 9 : 16; i < n; i++) {
+                        const f = flake();
+                        place(f);
+                        fall(f, Math.random());
+                    }
                 },
-                setEmitter(fn) { emitter = fn; },
-                // gerbe de poussière d'or quand la fleur commune s'ouvre
+                // gerbe de poussière d'or quand le sceau se brise et quand la fleur commune s'ouvre
                 burst(x, y, count = 30) {
                     if (!running) return;
                     for (let i = 0; i < count; i++) {
                         const a = Math.random() * 2 * Math.PI, v = 40 + Math.random() * 110;
                         sparks.push({ x, y, vx: Math.cos(a) * v, vy: Math.sin(a) * v - 30, r: 0.8 + Math.random() * 1.6, life: 0, max: 1.2 + Math.random() * 1.2 });
                     }
+                    if (!looping) {
+                        looping = true;
+                        last = performance.now();
+                        requestAnimationFrame(frame);
+                    }
                 },
             };
         })();
 
         petals.start(); // les pétales tombent déjà devant l'écran d'ouverture
-        petals.setEmitter(vines.unionPoint);
         requestScrollEffects();
     </script>
 </body>
