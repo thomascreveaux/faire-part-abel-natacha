@@ -441,6 +441,28 @@
         .vacoa .tuft:nth-of-type(6) { transform-origin: 50.5px 60px; }
         #falaise.live .embruns .gerbe, #vacoas.live .vacoa .tuft { animation-play-state: running; }
 
+        /* Lagon : l'eau glisse par bandes (translation sans couture d'une période), les paillettes scintillent, l'écume avance et recule ;
+           tout est déplacé, rien n'est redessiné ; immobile hors écran */
+        #lagon { position: relative; overflow: hidden; opacity: 0; transition: opacity 1.6s ease; }
+        #lagon.seen { opacity: 1; }
+        #lagon svg { position: absolute; left: 0; top: 0; overflow: visible; }
+        #lagon .belt, #lagon .foam, #lagon .glints { position: absolute; left: 0; top: 0; }
+        #lagon .belt { animation: belt var(--bd, 40s) linear infinite paused; }
+        #lagon .belt.rev { animation-direction: reverse; }
+        @keyframes belt { to { transform: translateX(-240px); } }
+        #lagon .glints { width: 100%; height: 100%; opacity: 0; animation: glint var(--gd, 4s) ease-in-out var(--gl, 0s) infinite paused; }
+        #lagon .glints i { position: absolute; height: 1.5px; border-radius: 1px; background: #D4AF37; }
+        @keyframes glint { 0%, 100% { opacity: 0; } 50% { opacity: .9; } }
+        #lagon .foam { animation: lap 7.5s ease-in-out infinite paused; }
+        @keyframes lap {
+            0% { transform: translateY(-7px); opacity: .45; }
+            42% { transform: translateY(6px); opacity: .95; }
+            58% { transform: translateY(6px); opacity: .75; }
+            100% { transform: translateY(-7px); opacity: .45; }
+        }
+        #lagon.live .belt, #lagon.live .glints, #lagon.live .foam { animation-play-state: running; }
+        @media (prefers-reduced-motion: reduce) { #lagon { opacity: 1; } #lagon .glints { opacity: .5; } }
+
         /* ===== Vie continue : le décor ne s'arrête pas une fois dessiné ===== */
 
         /* Palmes du cocotier et frondes du fanjan : chacune se berce dans l'alizé autour du cœur de la plante, à son rythme */
@@ -1074,7 +1096,7 @@
     </section>
 
     <!-- ==================== FOOTER ==================== -->
-    <footer class="pt-2 pb-14 px-6 text-center bg-cream">
+    <footer class="pt-2 px-6 text-center bg-cream">
         <div id="union" class="h-40 lg:h-48" aria-hidden="true"></div>
         <p class="names font-script text-5xl lg:text-7xl text-terracotta mb-3">
             Abel <span class="foil text-gold font-serif italic text-3xl lg:text-5xl mx-1">&amp;</span> Natacha
@@ -1089,6 +1111,9 @@
         <p class="text-xs text-charcoal/65 tracking-wider uppercase">
             Fait avec amour
         </p>
+        <!-- Le lagon ferme la page comme les pitons l'ouvrent : récif au loin, lagon calme, écume qui lèche le sable,
+             deux traces de pas côte à côte (tracé par le script, 9 sexies) -->
+        <div id="lagon" class="decor -mx-6 mt-6 h-44 sm:h-52 text-terracotta-dark" aria-hidden="true"></div>
     </footer>
 
     <!-- ==================== LIANES DE VANILLE & PÉTALES ==================== -->
@@ -1763,6 +1788,136 @@
         // 9 quinquies. Falaise : embruns et vacoas ne s'animent que lorsqu'ils sont à l'écran
         const cliffLive = new IntersectionObserver(entries => entries.forEach(e => e.target.classList.toggle('live', e.isIntersecting)), { rootMargin: '80px 0px' });
         ['falaise', 'vacoas'].forEach(id => { const el = document.getElementById(id); if (el) cliffLive.observe(el); });
+
+        // 9 sexies. Le lagon en bas de page, tracé à la largeur réelle (retracé si elle change)
+        const lagon = document.getElementById('lagon');
+        if (lagon) {
+            const NS = 'http://www.w3.org/2000/svg';
+            const f = v => (+v).toFixed(1);
+            const node = (tag, attrs, parent) => { const el = document.createElementNS(NS, tag); for (const k in attrs) el.setAttribute(k, attrs[k]); if (parent) parent.appendChild(el); return el; };
+            const svgOf = (W, H) => node('svg', { viewBox: `0 0 ${W} ${H}`, width: W, height: H });
+            const P = 240; // période commune des bandes d'eau : vagues et pointillés s'y répètent, la boucle ne se voit pas
+            let built = '';
+            const build = () => {
+                const w = lagon.clientWidth, h = lagon.clientHeight, key = `${w}x${h}`;
+                if (!w || !h || key === built) return;
+                built = key;
+                lagon.replaceChildren();
+                let seed = 23;
+                const rnd = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
+                const horizon = h * .17, shore = h * .66, wide = w > 600;
+
+                // 1. le fond immobile : horizon, sable pointillé qui se fond vers l'eau, traces de pas, coquillages
+                const fond = svgOf(w, h);
+                const defs = node('defs', {}, fond);
+                const fade = node('linearGradient', { id: 'sable-fondu', x1: 0, y1: 0, x2: 0, y2: 1 }, defs);
+                node('stop', { offset: 0, 'stop-color': '#fff', 'stop-opacity': 0 }, fade);
+                node('stop', { offset: .35, 'stop-color': '#fff', 'stop-opacity': 1 }, fade);
+                const mask = node('mask', { id: 'sable-masque' }, defs);
+                node('rect', { x: 0, y: f(shore), width: w, height: f(h - shore), fill: 'url(#sable-fondu)' }, mask);
+                const sand = node('g', { mask: 'url(#sable-masque)' }, fond);
+                node('rect', { x: 0, y: f(shore), width: w, height: f(h - shore), fill: '#E6CA7A', 'fill-opacity': .16 }, sand);
+                const grains = node('g', { fill: 'currentColor' }, sand);
+                for (let k = Math.round(w * (h - shore) / 95); k > 0; k--)
+                    node('circle', { cx: f(rnd() * w), cy: f(shore + (h - shore) * Math.sqrt(rnd())), r: f(.35 + rnd() * .5), 'fill-opacity': f(.22 + rnd() * .3) }, grains);
+                node('path', { d: `M0 ${f(horizon)} H${w}`, fill: 'none', stroke: 'currentColor', 'stroke-width': .8, 'stroke-opacity': .3 }, fond);
+                // la ligne mouillée : jusqu'où l'écume monte sur le sable
+                let wet = '';
+                for (let x = 0; x <= w; x += 6) wet += `${wet ? ' L' : 'M'}${f(x)} ${f(shore + 12 + 1.6 * Math.sin(x / 47) + 1.1 * Math.sin(x / 13))}`;
+                node('path', { d: wet, fill: 'none', stroke: 'currentColor', 'stroke-width': .7, 'stroke-opacity': .22 }, fond);
+                // deux traces de pas côte à côte, qui montent vers l'eau et s'y effacent
+                const steps = node('g', { fill: 'currentColor' }, fond);
+                [[0, 3.1], [11, 2.6]].forEach(([dx, ry]) => {
+                    const x0 = w * (wide ? .44 : .38) + dx, x1 = w * (wide ? .5 : .5) + dx, y0 = h - 5, y1 = shore + 18;
+                    const n = Math.max(4, Math.floor((y0 - y1) / 9));
+                    for (let k = 0; k <= n; k++) {
+                        const t = k / n, x = x0 + (x1 - x0) * t + Math.sin(t * 3) * 3, y = y0 + (y1 - y0) * t;
+                        const ang = Math.atan2(y1 - y0, x1 - x0) * 180 / Math.PI + 90, side = k % 2 ? 1 : -1;
+                        node('ellipse', { cx: f(x + side * 2.2), cy: f(y), rx: f(ry * .5), ry: f(ry), transform: `rotate(${f(ang)} ${f(x + side * 2.2)} ${f(y)})`, 'fill-opacity': f(.32 - .26 * t) }, steps);
+                    }
+                });
+                // coquillages : une coquille en éventail, un cauri
+                const shell = node('g', { fill: 'none', stroke: 'currentColor', 'stroke-width': .7, 'stroke-opacity': .6, 'stroke-linecap': 'round' }, fond);
+                node('path', { d: 'M0 0 L-5 -6 Q0 -10 5 -6 Z M0 0 L-2.5 -8.2 M0 0 L0 -8.6 M0 0 L2.5 -8.2', transform: `translate(${f(w * .17)} ${f(h * .9)}) rotate(-18)` }, shell);
+                node('path', { d: 'M-4 0 C-4 -3 4 -3 4 0 C4 3 -4 3 -4 0 Z M-2.5 0 H2.5', transform: `translate(${f(w * .82)} ${f(h * .84)}) rotate(24)` }, shell);
+                lagon.appendChild(fond);
+
+                // 2. bandes d'eau : une période P de plus que la largeur, translateX(-P) en boucle
+                const belt = (y, H, d, attrs, dur, rev) => {
+                    const div = document.createElement('div');
+                    div.className = rev ? 'belt rev' : 'belt';
+                    div.style.cssText = `top: ${f(y - H / 2)}px; width: ${w + P}px; height: ${H}px; --bd: ${dur}s`;
+                    const svg = svgOf(w + P, H);
+                    node('path', Object.assign({ d, fill: 'none', stroke: 'currentColor', 'stroke-linecap': 'round' }, attrs), svg);
+                    div.appendChild(svg);
+                    lagon.appendChild(div);
+                };
+                // l'écume sur le récif, au loin : de petites crêtes qui se brisent, en pointillé
+                const crests = [];
+                for (let x = 0; x < P - 6;) {
+                    const sp = Math.min(P - x, 6 + rnd() * 11);
+                    crests.push([x, sp, 1 + rnd() * 2.8]);
+                    x += sp + (rnd() < .3 ? 3 + rnd() * 9 : 0);
+                }
+                let reef = '';
+                for (let o = 0; o < w + P; o += P) crests.forEach(([x, sp, hh]) => { reef += ` M${f(o + x)} 6 q${f(sp * .45)} -${f(hh)} ${f(sp * .7)} -${f(hh * .3)} q${f(sp * .15)} ${f(hh * .5)} ${f(sp * .3)} ${f(hh * .3)}`; });
+                belt(horizon + 6, 10, reef.trim(), { 'stroke-width': .8, 'stroke-opacity': .5 }, 90, false);
+                // un pointillé tiré au hasard dont la somme fait exactement P : il se répète avec la bande, sans saut à la boucle
+                const dashes = () => {
+                    const a = [];
+                    let sum = 0;
+                    while (sum < P - 40) { const on = 10 + rnd() * 42, off = 6 + rnd() * 24; a.push(on, off); sum += on + off; }
+                    const out = a.map(v => +(v * P / sum).toFixed(2));
+                    out[out.length - 1] = +(P - out.slice(0, -1).reduce((x, y) => x + y, 0)).toFixed(2);
+                    return out.join(' ');
+                };
+                // les rides du lagon, plus serrées au loin, plus vives près du bord
+                [[.3, .8, 60, .6, .3, 75, true], [.38, 1, 80, .7, .36, 58, false], [.47, 1.3, 120, .8, .42, 44, true], [.56, 1.6, 120, .9, .5, 34, false]].forEach(([fy, amp, len, sw, alpha, dur, rev]) => {
+                    const H = Math.ceil(amp * 3 + 4), ph = rnd() * 6.3;
+                    let d = '';
+                    // deux houles superposées, toutes deux périodiques sur P
+                    for (let x = 0; x <= w + P; x += 4) d += `${d ? ' L' : 'M'}${x} ${f(H / 2 + amp * Math.sin(2 * Math.PI * x / len) + amp * .5 * Math.sin(2 * Math.PI * x / P + ph))}`;
+                    belt(h * fy, H, d, { 'stroke-width': sw, 'stroke-opacity': alpha, 'stroke-dasharray': dashes() }, dur, rev);
+                });
+
+                // 3. paillettes d'or : trois groupes qui scintillent à contretemps
+                for (let g = 0; g < 3; g++) {
+                    const grp = document.createElement('div');
+                    grp.className = 'glints';
+                    grp.style.cssText = `--gd: ${(3.6 + g * .9).toFixed(1)}s; --gl: -${(g * 1.4).toFixed(1)}s`;
+                    for (let k = 0; k < (wide ? 5 : 3); k++) {
+                        const i = document.createElement('i');
+                        i.style.cssText = `left: ${f(rnd() * (w - 12))}px; top: ${f(h * (.24 + rnd() * .3))}px; width: ${f(4 + rnd() * 6)}px`;
+                        grp.appendChild(i);
+                    }
+                    lagon.appendChild(grp);
+                }
+
+                // 4. l'écume qui lèche le sable : une frange festonnée, et la ligne plus douce du reflux juste derrière
+                const FH = 22, foam = document.createElement('div');
+                foam.className = 'foam';
+                foam.style.cssText = `top: ${f(shore - 10)}px; width: ${w}px; height: ${FH}px`;
+                const fsvg = svgOf(w, FH);
+                let fringe = '', back = '';
+                for (let x = -6; x < w + 6;) {
+                    const sp = 8 + rnd() * 20;
+                    if (rnd() < .16) { x += sp * .7; continue; }
+                    fringe += ` M${f(x)} ${f(12 + (rnd() - .5) * 2)} a${f(sp / 2)} ${f(sp * (.1 + rnd() * .24))} 0 0 0 ${f(sp)} 0`;
+                    x += sp * (.75 + rnd() * .35);
+                }
+                for (let x = 0; x <= w; x += 6) back += `${back ? ' L' : 'M'}${f(x)} ${f(5 + 1.4 * Math.sin(x / 31 + 1))}`;
+                node('path', { d: fringe.trim(), fill: 'none', stroke: 'currentColor', 'stroke-width': .9, 'stroke-opacity': .6, 'stroke-linecap': 'round' }, fsvg);
+                node('path', { d: back, fill: 'none', stroke: 'currentColor', 'stroke-width': .7, 'stroke-opacity': .35, 'stroke-dasharray': '26 8 12 10' }, fsvg);
+                foam.appendChild(fsvg);
+                lagon.appendChild(foam);
+            };
+            build();
+            new ResizeObserver(build).observe(lagon);
+            new IntersectionObserver(([entry]) => {
+                lagon.classList.toggle('live', entry.isIntersecting);
+                if (entry.isIntersecting) lagon.classList.add('seen');
+            }).observe(lagon);
+        }
 
         // 10. Citation : les mots s'encrent un à un pendant que l'invité la lit
         const quote = document.getElementById('quote');
