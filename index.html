@@ -1966,7 +1966,7 @@
                 lagon.appendChild(fond);
 
                 // 1 bis. la barrière de corail : la houle du large s'y brise en une ligne d'eau blanche, ouverte par la passe
-                const reefSvg = svgOf(w, h);
+                const reefSvg = fond; // dessinée dans le fond, sous les bandes d'eau : pas de calque à part
                 let white = '', lip = '';
                 for (let x = -6; x < w + 6;) {
                     const sp = 7 + nr() * 16, top = reefY - 1.5 - nr() * 3.4;
@@ -1984,7 +1984,6 @@
                     flat += `${flat && Math.abs(x - passX) > passW / 2 + 3 && Math.abs(x - 6 - passX) > passW / 2 + 3 ? ' L' : ' M'}${f(x)} ${f(y)}`;
                 }
                 node('path', { d: flat.trim(), fill: 'none', stroke: 'currentColor', 'stroke-width': .6, 'stroke-opacity': .3, 'stroke-dasharray': '3 4 9 5' }, reefSvg);
-                lagon.appendChild(reefSvg);
 
                 // 2. bandes d'eau : une période P de plus que la largeur, translateX(-P) en boucle
                 const belt = (y, H, d, attrs, dur, rev) => {
@@ -2073,6 +2072,10 @@
                 foam.appendChild(fsvg);
                 lagon.appendChild(foam);
 
+                // un seul calque immobile au premier plan, posé sur l'eau qui bouge : vaguelettes du canot, filaos, flamboyant.
+                // Chaque grand dessin posé au-dessus d'une animation est recomposé à chaque image : mieux vaut un calque que trois.
+                const front = svgOf(w, h);
+
                 // 4 bis. le canot de pêcheur au mouillage : une barque en bois à l'étrave relevée, moteur relevé, filet et flotteurs à bord.
                 //        Sa boîte s'arrête à la ligne de flottaison et rogne ce qui est dessous : quand il penche, la coque s'enfonce d'elle-même.
                 {
@@ -2117,7 +2120,7 @@
                     box.appendChild(rock);
                     lagon.appendChild(box);
                     // devant le canot, immobiles : les vaguelettes contre la coque, le reflet, le rond où l'amarre plonge
-                    const ov = svgOf(w, h);
+                    const ov = node('g', { class: 'canot-eau' }, front);
                     let lap = '', refl = '';
                     for (let x = boatX - L * .62; x < boatX + L * .66;) { const sp = 4 + nr() * 6; lap += ` M${f(x)} ${f(wl + .4)} q${f(sp / 2)} ${f(1.4 + nr())} ${f(sp)} 0`; x += sp + nr() * 3; }
                     [[3.5, .55], [7, .42], [10.5, .28]].forEach(([dy, k]) => {
@@ -2126,7 +2129,6 @@
                     node('path', { d: lap.trim(), fill: 'none', stroke: 'currentColor', 'stroke-width': .7, 'stroke-opacity': .55, 'stroke-linecap': 'round' }, ov);
                     node('path', { d: refl.trim(), fill: 'none', stroke: 'currentColor', 'stroke-width': .6, 'stroke-opacity': .25, 'stroke-linecap': 'round' }, ov);
                     node('ellipse', { cx: f(boatX - L / 2 - L * .145), cy: f(wl + 1), rx: f(L * .05), ry: 1.2, fill: 'none', stroke: 'currentColor', 'stroke-width': .5, 'stroke-opacity': .4 }, ov);
-                    lagon.appendChild(ov);
                 }
 
                 // 5. les filaos de la plage, comme à l'Ermitage : immobiles, au premier plan, par-dessus l'eau.
@@ -2134,7 +2136,7 @@
                 //    sous chaque touffe, un voile couleur papier cache les rides de l'eau, comme le ferait le feuillage
                 let ts = 71;
                 const tr = () => (ts = (ts * 16807) % 2147483647) / 2147483647;
-                const fil = svgOf(w, h);
+                const fil = node('g', { class: 'filaos' }, front);
                 // [abscisse, taille, sens de la pente] : un filao à gauche sur téléphone, un bosquet de deux sur grand écran ;
                 // la droite de la plage revient au flamboyant
                 (wide ? [[w * .035, 1, 1], [w * .105, .7, 1]] : [[w * .07, 1, 1]]).forEach(([bx, size, dir]) => {
@@ -2209,14 +2211,13 @@
                         node('circle', { cx: f(t.x + (tr() - .5) * t.span * .6), cy: f(t.y + 1.5), r: 1.1, fill: 'currentColor', 'fill-opacity': .45, stroke: 'none' }, g);
                     }
                 });
-                lagon.appendChild(fil);
 
                 // 6. le flamboyant, à droite sur la plage : un tronc court qui se divise bas en branches étalées,
                 //    une couronne en parasol couverte de fleurs rouges, un feuillage fin de fougère et de longues gousses qui pendent
                 {
                     let fs = 113;
                     const fr = () => (fs = (fs * 16807) % 2147483647) / 2147483647;
-                    const flam = svgOf(w, h);
+                    const flam = node('g', { class: 'flamboyant' }, front);
                     const R = crownR, cx = flamX, yu = h * .37, domeH = Math.min(h * .25, R * .42), yt = yu - domeH, by = h - 7, bx = cx - R * .06, ys = yu + (by - yu) * .5;
                     const droop = (x, t = 0) => h * .04 * Math.pow((x - cx) / R, 2) * (1 - t); // les bouts de la couronne retombent
                     const g = node('g', { fill: 'none', stroke: 'currentColor', 'stroke-linecap': 'round', 'stroke-linejoin': 'round' }, flam);
@@ -2328,7 +2329,7 @@
                         const c = clusters[Math.floor(fr() * clusters.length)], a = fr() * 6.3, d = c.r * Math.sqrt(fr()) * .8;
                         node('circle', { cx: f(c.x + Math.cos(a) * d), cy: f(c.y + Math.sin(a) * d * .6), r: f(.7 + fr() * .8), fill: fr() < .22 ? '#E6CA7A' : fr() < .5 ? '#A04020' : '#E07A5F', 'fill-opacity': f(.6 + fr() * .35) }, bloom);
                     }
-                    lagon.appendChild(flam);
+                    lagon.appendChild(front);
                 }
             };
             build();
