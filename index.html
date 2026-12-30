@@ -476,8 +476,15 @@
             58% { transform: translateY(6px); opacity: .75; }
             100% { transform: translateY(-7px); opacity: .45; }
         }
-        #lagon.live .belt, #lagon.live .glints, #lagon.live .foam { animation-play-state: running; }
-        @media (prefers-reduced-motion: reduce) { #lagon { opacity: 1; } #lagon .glints { opacity: .5; } }
+        /* Canot au mouillage : il se balance sur sa ligne de flottaison (un bloc, confié à la carte graphique) */
+        #lagon .canot { position: absolute; overflow: hidden; }
+        #lagon .canot > div { position: absolute; inset: 0; animation: canot 5.6s ease-in-out infinite alternate paused; }
+        @keyframes canot { from { transform: translateY(.6px) rotate(-2.4deg); } to { transform: translateY(-.8px) rotate(2deg); } }
+        /* Barrière de corail : les gerbes d'écume jaillissent à contretemps */
+        #lagon .spray { position: absolute; left: 0; top: 0; opacity: 0; animation: spray var(--sd, 5s) ease-out var(--sl, 0s) infinite paused; }
+        @keyframes spray { 0%, 100% { opacity: 0; } 18% { opacity: .9; } 55% { opacity: .35; } }
+        #lagon.live .belt, #lagon.live .glints, #lagon.live .foam, #lagon.live .canot > div, #lagon.live .spray { animation-play-state: running; }
+        @media (prefers-reduced-motion: reduce) { #lagon { opacity: 1; } #lagon .glints { opacity: .5; } #lagon .spray { opacity: .5; } }
 
         /* ===== Vie continue : le décor ne s'arrête pas une fois dessiné ===== */
 
@@ -1136,8 +1143,9 @@
         <p class="text-xs text-charcoal/65 tracking-wider uppercase">
             Fait avec amour
         </p>
-        <!-- Le lagon ferme la page comme les pitons l'ouvrent : récif au loin, lagon calme, écume qui lèche le sable,
-             deux traces de pas côte à côte, des filaos au bord de la plage (tracé par le script, 9 sexies) -->
+        <!-- Le lagon ferme la page comme les pitons l'ouvrent : la barrière de corail où la houle se brise, sa passe,
+             le lagon calme et ses patates de corail, un canot de pêcheur au mouillage, l'écume qui lèche le sable,
+             deux traces de pas côte à côte, des filaos à gauche et un flamboyant à droite (tracé par le script, 9 sexies) -->
         <div id="lagon" class="decor -mx-6 mt-6 h-44 sm:h-52 text-terracotta-dark" aria-hidden="true"></div>
     </footer>
 
@@ -1890,7 +1898,17 @@
                 lagon.replaceChildren();
                 let seed = 23;
                 const rnd = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
-                const horizon = h * .17, shore = h * .66, wide = w > 600;
+                const horizon = h * .08, reefY = h * .2, shore = h * .66, wide = w > 600;
+                // les ajouts (barrière, patates, canot) tirent leur hasard à part : le reste du lagon garde ses tirages
+                let ns = 97;
+                const nr = () => (ns = (ns * 16807) % 2147483647) / 2147483647;
+                // le flamboyant à droite : couronne en parasol, son pied loin du bouton de musique
+                const crownR = Math.min(130, w * (wide ? .13 : .2)), flamX = w - (wide ? 40 : 22) - crownR;
+                // le canot au mouillage, entre les filaos de gauche et la couronne du flamboyant
+                const boatL = wide ? 104 : 64, wl = h * .45, leftReach = wide ? w * .105 + 41 : 75;
+                const boatX = Math.max(leftReach + boatL * .65, Math.min(w * .52, flamX - crownR - boatL * .7 - 10));
+                // la passe : une ouverture dans la barrière, par où les bateaux sortent
+                const passW = wide ? 34 : 24, passX = w * (wide ? .34 : .42);
 
                 // 1. le fond immobile : horizon, sable pointillé qui se fond vers l'eau, traces de pas, coquillages
                 const fond = svgOf(w, h);
@@ -1906,6 +1924,26 @@
                 for (let k = Math.round(w * (h - shore) / 95); k > 0; k--)
                     node('circle', { cx: f(rnd() * w), cy: f(shore + (h - shore) * Math.sqrt(rnd())), r: f(.35 + rnd() * .5), 'fill-opacity': f(.22 + rnd() * .3) }, grains);
                 node('path', { d: `M0 ${f(horizon)} H${w}`, fill: 'none', stroke: 'currentColor', 'stroke-width': .8, 'stroke-opacity': .3 }, fond);
+                // l'océan au-delà de la barrière : plus sombre, en hachures serrées
+                let deep = '';
+                for (let y = horizon + 2.4; y < reefY - 3; y += 2.4)
+                    for (let x = -nr() * 40; x < w;) {
+                        const l = 18 + nr() * 70;
+                        deep += ` M${f(Math.max(0, x))} ${f(y)} H${f(Math.min(w, x + l))}`;
+                        x += l + 3 + nr() * 12;
+                    }
+                node('path', { d: deep.trim(), fill: 'none', stroke: 'currentColor', 'stroke-width': .5, 'stroke-opacity': .2 }, fond);
+                // les patates de corail : des massifs sombres sous l'eau calme, ni sous le canot ni derrière le tronc
+                const coral = node('g', { fill: 'currentColor' }, fond);
+                for (let placed = 0, tries = 0; placed < (wide ? 7 : 4) && tries < 80; tries++) {
+                    const cx = w * (.06 + nr() * .82), cy = h * (.29 + nr() * .26), sc = .7 + nr() * .6;
+                    if (Math.abs(cx - boatX) < boatL * .95 || Math.abs(cx - flamX) < crownR * .45) continue;
+                    placed++;
+                    for (let k = 3 + Math.floor(nr() * 3); k > 0; k--)
+                        node('ellipse', { cx: f(cx + (nr() - .5) * 26 * sc), cy: f(cy + (nr() - .5) * 4 * sc), rx: f((6 + nr() * 9) * sc), ry: f((1.8 + nr() * 2.2) * sc), 'fill-opacity': f(.06 + nr() * .05) }, coral);
+                    for (let k = Math.round(10 * sc); k > 0; k--)
+                        node('circle', { cx: f(cx + (nr() - .5) * 30 * sc), cy: f(cy + (nr() - .5) * 5 * sc), r: f(.4 + nr() * .5), 'fill-opacity': f(.18 + nr() * .2) }, coral);
+                }
                 // la ligne mouillée : jusqu'où l'écume monte sur le sable
                 let wet = '';
                 for (let x = 0; x <= w; x += 6) wet += `${wet ? ' L' : 'M'}${f(x)} ${f(shore + 12 + 1.6 * Math.sin(x / 47) + 1.1 * Math.sin(x / 13))}`;
@@ -1927,6 +1965,27 @@
                 node('path', { d: 'M-4 0 C-4 -3 4 -3 4 0 C4 3 -4 3 -4 0 Z M-2.5 0 H2.5', transform: `translate(${f(w * .82)} ${f(h * .84)}) rotate(24)` }, shell);
                 lagon.appendChild(fond);
 
+                // 1 bis. la barrière de corail : la houle du large s'y brise en une ligne d'eau blanche, ouverte par la passe
+                const reefSvg = svgOf(w, h);
+                let white = '', lip = '';
+                for (let x = -6; x < w + 6;) {
+                    const sp = 7 + nr() * 16, top = reefY - 1.5 - nr() * 3.4;
+                    if (x + sp > passX - passW / 2 && x < passX + passW / 2) { x = passX + passW / 2 + nr() * 4; continue; }
+                    white += ` M${f(x)} ${f(reefY + 3)} Q${f(x + sp * .2)} ${f(top)} ${f(x + sp * .5)} ${f(top)} Q${f(x + sp * .85)} ${f(top)} ${f(x + sp)} ${f(reefY + 3)} Z`;
+                    lip += ` M${f(x + sp * .05)} ${f(reefY + .5)} Q${f(x + sp * .2)} ${f(top)} ${f(x + sp * .5)} ${f(top)} Q${f(x + sp * .8)} ${f(top)} ${f(x + sp * .95)} ${f(top + 1.6)}`;
+                    x += sp * (.6 + nr() * .3);
+                }
+                node('path', { d: white.trim(), fill: '#FFFDFB', 'fill-opacity': .95 }, reefSvg);
+                node('path', { d: lip.trim(), fill: 'none', stroke: 'currentColor', 'stroke-width': .7, 'stroke-opacity': .5, 'stroke-linecap': 'round' }, reefSvg);
+                // le platier, juste derrière : une ligne plus calme, interrompue par la passe
+                let flat = '';
+                for (let x = 0; x <= w; x += 6) {
+                    const y = reefY + 6.5 + 1.2 * Math.sin(x / 37) + .8 * Math.sin(x / 11);
+                    flat += `${flat && Math.abs(x - passX) > passW / 2 + 3 && Math.abs(x - 6 - passX) > passW / 2 + 3 ? ' L' : ' M'}${f(x)} ${f(y)}`;
+                }
+                node('path', { d: flat.trim(), fill: 'none', stroke: 'currentColor', 'stroke-width': .6, 'stroke-opacity': .3, 'stroke-dasharray': '3 4 9 5' }, reefSvg);
+                lagon.appendChild(reefSvg);
+
                 // 2. bandes d'eau : une période P de plus que la largeur, translateX(-P) en boucle
                 const belt = (y, H, d, attrs, dur, rev) => {
                     const div = document.createElement('div');
@@ -1946,7 +2005,7 @@
                 }
                 let reef = '';
                 for (let o = 0; o < w + P; o += P) crests.forEach(([x, sp, hh]) => { reef += ` M${f(o + x)} 6 q${f(sp * .45)} -${f(hh)} ${f(sp * .7)} -${f(hh * .3)} q${f(sp * .15)} ${f(hh * .5)} ${f(sp * .3)} ${f(hh * .3)}`; });
-                belt(horizon + 6, 10, reef.trim(), { 'stroke-width': .8, 'stroke-opacity': .5 }, 90, false);
+                belt(reefY - 3, 10, reef.trim(), { 'stroke-width': .8, 'stroke-opacity': .5 }, 90, false);
                 // un pointillé tiré au hasard dont la somme fait exactement P : il se répète avec la bande, sans saut à la boucle
                 const dashes = () => {
                     const a = [];
@@ -1978,6 +2037,24 @@
                     lagon.appendChild(grp);
                 }
 
+                // 3 bis. les gerbes sur la barrière : deux groupes qui jaillissent à contretemps
+                for (let g = 0; g < 2; g++) {
+                    const sp = document.createElement('div');
+                    sp.className = 'spray';
+                    sp.style.cssText = `width: ${w}px; height: ${f(reefY + 6)}px; --sd: ${(4.6 + g * 1.3).toFixed(1)}s; --sl: -${(g * 2.3).toFixed(1)}s`;
+                    const ss = svgOf(w, reefY + 6), jets = node('g', { fill: 'currentColor' }, ss);
+                    for (let k = 0; k < (wide ? 6 : 3); k++) {
+                        let x = w * (.03 + nr() * .94);
+                        if (Math.abs(x - passX) < passW) x += passW * 1.6;
+                        for (let i = 0; i < 7; i++) {
+                            const a = -Math.PI / 2 + (nr() - .5) * 1.9, r = 2 + nr() * 6.5;
+                            node('circle', { cx: f(x + Math.cos(a) * r * 1.5), cy: f(reefY - 3 + Math.sin(a) * r), r: f(.45 + nr() * .5), 'fill-opacity': f(.35 + nr() * .3) }, jets);
+                        }
+                    }
+                    sp.appendChild(ss);
+                    lagon.appendChild(sp);
+                }
+
                 // 4. l'écume qui lèche le sable : une frange festonnée, et la ligne plus douce du reflux juste derrière
                 const FH = 22, foam = document.createElement('div');
                 foam.className = 'foam';
@@ -1996,15 +2073,71 @@
                 foam.appendChild(fsvg);
                 lagon.appendChild(foam);
 
+                // 4 bis. le canot de pêcheur au mouillage : une barque en bois à l'étrave relevée, moteur relevé, filet et flotteurs à bord.
+                //        Sa boîte s'arrête à la ligne de flottaison et rogne ce qui est dessous : quand il penche, la coque s'enfonce d'elle-même.
+                {
+                    const L = boatL, pad = L * .2, bw = L * 1.47, bh = L * .5;
+                    const X = u => pad + u * L, Y = v => bh - v * L; // u de l'étrave (0) au tableau arrière (1), v au-dessus de l'eau
+                    const P = (u, v) => `${f(X(u))} ${f(Y(v))}`;
+                    const box = document.createElement('div');
+                    box.className = 'canot';
+                    box.style.cssText = `left: ${f(boatX - L / 2 - pad)}px; top: ${f(wl - bh)}px; width: ${f(bw)}px; height: ${f(bh)}px`;
+                    const rock = document.createElement('div');
+                    rock.style.transformOrigin = `${f((pad + L / 2) / bw * 100)}% 100%`;
+                    const bs = svgOf(bw, bh + L * .1);
+                    const g = node('g', { fill: 'none', stroke: 'currentColor', 'stroke-linecap': 'round', 'stroke-linejoin': 'round' }, bs);
+                    // l'amarre : de l'étrave jusque sous l'eau
+                    node('path', { d: `M${P(.015, .24)} Q${P(-.09, .06)} ${P(-.17, -.06)}`, 'stroke-width': .7, 'stroke-opacity': .55 }, g);
+                    // la gaffe, appuyée en travers
+                    node('path', { d: `M${P(.3, .11)} L${P(.66, .42)}`, 'stroke-width': .9, 'stroke-opacity': .6 }, g);
+                    // le moteur hors-bord, relevé sur le tableau arrière : capot, embase hors de l'eau, hélice
+                    node('path', { d: `M${P(.95, .16)} L${P(.95, .27)} Q${P(.95, .3)} ${P(.99, .3)} L${P(1.05, .3)} Q${P(1.08, .3)} ${P(1.08, .26)} L${P(1.08, .19)} Q${P(1.08, .16)} ${P(1.05, .16)} Z`, fill: '#FFFDFB', 'stroke-width': .8, 'stroke-opacity': .7 }, g);
+                    node('path', { d: `M${P(.97, .265)} H${X(1.06)}`, 'stroke-width': .6, 'stroke-opacity': .45 }, g);
+                    node('path', { d: `M${P(1.06, .175)} L${P(1.21, .1)} M${P(1.19, .055)} L${P(1.23, .145)}`, 'stroke-width': 1, 'stroke-opacity': .65 }, g);
+                    // le filet en tas sur l'arrière, avec ses flotteurs
+                    const net = `M${P(.56, .14)} Q${P(.6, .25)} ${P(.7, .26)} Q${P(.8, .27)} ${P(.86, .16)} Z`;
+                    node('path', { d: net, fill: '#FFFDFB', 'stroke-width': .6, 'stroke-opacity': .55 }, g);
+                    let mesh = '';
+                    for (let u = .58; u < .85; u += .035) mesh += ` M${P(u, .15)} l${f(L * .03)} ${f(-L * .09)} M${P(u + .03, .15)} l${f(-L * .03)} ${f(-L * .09)}`;
+                    node('path', { d: mesh.trim(), 'stroke-width': .4, 'stroke-opacity': .35 }, g);
+                    [[.62, .22], [.7, .25], [.79, .225]].forEach(([u, v]) => node('circle', { cx: f(X(u)), cy: f(Y(v)), r: f(L * .018), fill: '#D4AF37', 'fill-opacity': .85, stroke: 'none' }, g));
+                    // la coque : plat-bord qui plonge au milieu, étrave relevée et pointue, tableau arrière droit ; dessinée sous l'eau aussi
+                    const sheer = `M${P(0, .27)} C${P(.12, .15)} ${P(.3, .12)} ${P(.5, .125)} S${P(.85, .15)} ${P(.985, .165)}`;
+                    const hull = `${sheer} L${P(.955, -.07)} Q${P(.55, -.1)} ${P(.18, -.07)} C${P(.08, -.06)} ${P(.02, .1)} ${P(0, .27)} Z`;
+                    node('path', { d: hull, fill: '#FFFDFB', stroke: 'none' }, g);
+                    // l'intérieur : le plat-bord d'en face, un peu plus haut
+                    node('path', { d: `M${P(.1, .19)} C${P(.3, .155)} ${P(.6, .155)} ${P(.93, .18)}`, 'stroke-width': .6, 'stroke-opacity': .45 }, g);
+                    // la bande peinte sous le plat-bord, et le liseré doré au ras de l'eau
+                    const band = `${sheer} L${P(.98, .12)} C${P(.85, .105)} ${P(.6, .083)} ${P(.5, .083)} S${P(.13, .1)} ${P(.035, .2)} Z`;
+                    node('path', { d: band, fill: '#C85A32', 'fill-opacity': .6, stroke: 'none' }, g);
+                    node('path', { d: `M${P(.1, .03)} Q${P(.5, .012)} ${P(.965, .03)}`, stroke: '#D4AF37', 'stroke-width': 1.3, 'stroke-opacity': .8 }, g);
+                    node('path', { d: hull, 'stroke-width': .9, 'stroke-opacity': .75 }, g);
+                    node('path', { d: `M${P(.04, .2)} C${P(.06, .1)} ${P(.1, .02)} ${P(.14, -.03)}`, 'stroke-width': .5, 'stroke-opacity': .4 }, g);
+                    rock.appendChild(bs);
+                    box.appendChild(rock);
+                    lagon.appendChild(box);
+                    // devant le canot, immobiles : les vaguelettes contre la coque, le reflet, le rond où l'amarre plonge
+                    const ov = svgOf(w, h);
+                    let lap = '', refl = '';
+                    for (let x = boatX - L * .62; x < boatX + L * .66;) { const sp = 4 + nr() * 6; lap += ` M${f(x)} ${f(wl + .4)} q${f(sp / 2)} ${f(1.4 + nr())} ${f(sp)} 0`; x += sp + nr() * 3; }
+                    [[3.5, .55], [7, .42], [10.5, .28]].forEach(([dy, k]) => {
+                        for (let x = boatX - L * k * .8 + (nr() - .5) * 6; x < boatX + L * k * .8;) { const l = 3 + nr() * 9; refl += ` M${f(x)} ${f(wl + dy)} h${f(l)}`; x += l + 2 + nr() * 4; }
+                    });
+                    node('path', { d: lap.trim(), fill: 'none', stroke: 'currentColor', 'stroke-width': .7, 'stroke-opacity': .55, 'stroke-linecap': 'round' }, ov);
+                    node('path', { d: refl.trim(), fill: 'none', stroke: 'currentColor', 'stroke-width': .6, 'stroke-opacity': .25, 'stroke-linecap': 'round' }, ov);
+                    node('ellipse', { cx: f(boatX - L / 2 - L * .145), cy: f(wl + 1), rx: f(L * .05), ry: 1.2, fill: 'none', stroke: 'currentColor', 'stroke-width': .5, 'stroke-opacity': .4 }, ov);
+                    lagon.appendChild(ov);
+                }
+
                 // 5. les filaos de la plage, comme à l'Ermitage : immobiles, au premier plan, par-dessus l'eau.
                 //    Un tronc fin et penché, des branches qui montent, des touffes d'aiguilles qui pendent en rideaux ;
                 //    sous chaque touffe, un voile couleur papier cache les rides de l'eau, comme le ferait le feuillage
                 let ts = 71;
                 const tr = () => (ts = (ts * 16807) % 2147483647) / 2147483647;
                 const fil = svgOf(w, h);
-                // [abscisse, taille, sens de la pente] : un filao à gauche sur téléphone, deux bosquets sur grand écran ;
-                // à droite, les pieds restent à 110 px au moins du bord, loin du bouton de musique
-                (wide ? [[w * .035, 1, 1], [w * .105, .7, 1], [Math.min(w * .875, w - 155), .78, -1], [Math.min(w * .925, w - 110), .58, -1]] : [[w * .07, 1, 1]]).forEach(([bx, size, dir]) => {
+                // [abscisse, taille, sens de la pente] : un filao à gauche sur téléphone, un bosquet de deux sur grand écran ;
+                // la droite de la plage revient au flamboyant
+                (wide ? [[w * .035, 1, 1], [w * .105, .7, 1]] : [[w * .07, 1, 1]]).forEach(([bx, size, dir]) => {
                     const by = h - 4 - (1 - size) * (h - shore) * .9, H = Math.min(size * h * .94, by - 3);
                     const X = u => bx + dir * u * H, Y = v => by - v * H; // en hauteurs d'arbre, depuis le pied
                     const g = node('g', { fill: 'none', stroke: 'currentColor', 'stroke-linecap': 'round' }, fil);
@@ -2077,6 +2210,126 @@
                     }
                 });
                 lagon.appendChild(fil);
+
+                // 6. le flamboyant, à droite sur la plage : un tronc court qui se divise bas en branches étalées,
+                //    une couronne en parasol couverte de fleurs rouges, un feuillage fin de fougère et de longues gousses qui pendent
+                {
+                    let fs = 113;
+                    const fr = () => (fs = (fs * 16807) % 2147483647) / 2147483647;
+                    const flam = svgOf(w, h);
+                    const R = crownR, cx = flamX, yu = h * .37, domeH = Math.min(h * .25, R * .42), yt = yu - domeH, by = h - 7, bx = cx - R * .06, ys = yu + (by - yu) * .5;
+                    const droop = (x, t = 0) => h * .04 * Math.pow((x - cx) / R, 2) * (1 - t); // les bouts de la couronne retombent
+                    const g = node('g', { fill: 'none', stroke: 'currentColor', 'stroke-linecap': 'round', 'stroke-linejoin': 'round' }, flam);
+                    // une forme effilée le long d'une courbe de Bézier quadratique (tronc, branches, gousses)
+                    const taper = (p0, p1, p2, w0, w1, n = 12) => {
+                        const at = t => [0, 1].map(i => (1 - t) * (1 - t) * p0[i] + 2 * t * (1 - t) * p1[i] + t * t * p2[i]);
+                        const A = [], B = [];
+                        for (let k = 0; k <= n; k++) {
+                            const t = k / n, p = at(t), q = at(Math.min(1, t + .01)), o = at(Math.max(0, t - .01));
+                            const dx = q[0] - o[0], dy = q[1] - o[1], m = Math.hypot(dx, dy) || 1, hw = (w0 + (w1 - w0) * t) / 2;
+                            A.push([p[0] - dy / m * hw, p[1] + dx / m * hw]);
+                            B.push([p[0] + dy / m * hw, p[1] - dx / m * hw]);
+                        }
+                        return 'M' + A.map(p => `${f(p[0])} ${f(p[1])}`).join(' L') + ' L' + B.reverse().map(p => `${f(p[0])} ${f(p[1])}`).join(' L') + ' Z';
+                    };
+                    // l'ombre sur le sable et les pétales tombés, à l'écart du bouton de musique
+                    const sx = cx - R * .15, srx = Math.min(R * .8, w - 72 - sx);
+                    node('ellipse', { cx: f(sx), cy: f(by), rx: f(srx), ry: f(h * .045), fill: 'currentColor', 'fill-opacity': .07, stroke: 'none' }, g);
+                    const fallen = node('g', { fill: '#C85A32', stroke: 'none' }, g);
+                    for (let k = wide ? 16 : 9; k > 0; k--)
+                        node('path', { d: 'M0 0 C-1.5 -3 -2.5 -5 -6 -9 C-10 -14 -6 -21 0 -21 C6 -21 10 -14 6 -9 C2.5 -5 1.5 -3 0 0 Z', 'fill-opacity': f(.4 + fr() * .3),
+                                       transform: `translate(${f(sx + (fr() * 2 - 1) * srx * .9)} ${f(by - 3 + fr() * 8)}) rotate(${f(fr() * 360)}) scale(${f(.13 + fr() * .09)})` }, fallen);
+                    // les branches : elles partent de la fourche, s'étalent presque à plat, puis montent dans la couronne
+                    const limbs = [-.86, -.5, -.14, .28, .7].map(u => {
+                        u += (fr() - .5) * .12;
+                        const s0 = [bx + R * .04 + u * R * .03, ys], e = [cx + u * R, yu + droop(cx + u * R) - 2];
+                        return taper(s0, [s0[0] + (e[0] - s0[0]) * .6, s0[1] - (s0[1] - e[1]) * .25], e, R * .07, R * .025);
+                    });
+                    const trunk = taper([bx, by], [bx + R * .02, (by + ys) / 2], [bx + R * .04, ys + 2], R * .12, R * .08);
+                    const roots = [[-1, .17], [1, .15], [-1, .09]].map(([s, l]) => taper([bx + s * R * .03, by - R * .06], [bx + s * R * l * .6, by - R * .01], [bx + s * R * l, by + 1.5], R * .045, R * .01, 6));
+                    limbs.forEach(d => node('path', { d, fill: '#FAF3EE', stroke: 'none' }, g));
+                    limbs.forEach(d => node('path', { d, fill: 'currentColor', 'fill-opacity': .14, 'stroke-width': .8, 'stroke-opacity': .55 }, g));
+                    [...roots, trunk].forEach(d => node('path', { d, fill: '#FAF3EE', stroke: 'none' }, g));
+                    [...roots, trunk].forEach(d => node('path', { d, fill: 'currentColor', 'fill-opacity': .14, 'stroke-width': .8, 'stroke-opacity': .6 }, g));
+                    // l'écorce lisse : quelques plis en travers du tronc
+                    let bark = '';
+                    for (let y = by - R * .1; y > ys + 6; y -= 5 + fr() * 7) bark += ` M${f(bx - R * .03 + (by - y) / (by - ys) * R * .03)} ${f(y)} q${f(R * .025)} ${f(-1.2)} ${f(R * .05)} 0`;
+                    node('path', { d: bark.trim(), 'stroke-width': .5, 'stroke-opacity': .4 }, g);
+                    // le feuillage de fougère qui pend sous la couronne : un rachis courbe, des folioles en peigne
+                    let fronds = '';
+                    for (let k = 0, n = wide ? 26 : 16; k < n; k++) {
+                        const u = (k + fr()) / n * 2 - 1, x0 = cx + u * R * .95, y0 = yu + droop(x0) - 1;
+                        const lf = R * (.1 + fr() * .08), ang = u * .6 + (fr() - .5) * .4;
+                        const x1 = x0 + Math.sin(ang) * lf, y1 = y0 + Math.cos(ang) * lf, mx = x0 + Math.sin(ang) * lf * .2, my = y0 + lf * .55;
+                        fronds += ` M${f(x0)} ${f(y0)} Q${f(mx)} ${f(my)} ${f(x1)} ${f(y1)}`;
+                        for (let t = .15; t < .95; t += 1.8 / lf) {
+                            const px = (1 - t) * (1 - t) * x0 + 2 * t * (1 - t) * mx + t * t * x1, py = (1 - t) * (1 - t) * y0 + 2 * t * (1 - t) * my + t * t * y1, l = 2.2 * (1 - t * .5);
+                            fronds += ` M${f(px)} ${f(py)} l${f(-l)} ${f(l * .45)} M${f(px)} ${f(py)} l${f(l)} ${f(l * .45)}`;
+                        }
+                    }
+                    node('path', { d: fronds.trim(), 'stroke-width': .45, 'stroke-opacity': .5 }, g);
+                    // les gousses : de longs sabres bruns qui pendent sous la couronne, au bout d'un court pédoncule
+                    for (let k = 0, n = wide ? 9 : 6; k < n; k++) {
+                        const u = ((k + .5) / n * 2 - 1) * .78 + (fr() - .5) * .08, x0 = cx + u * R, y0 = yu + droop(x0) + 1 + fr() * 3;
+                        const lp = R * (.2 + fr() * .1), bend = (fr() < .5 ? -1 : 1) * lp * (.15 + fr() * .25), wd = Math.max(1.5, R * .016);
+                        node('path', { d: `M${f(x0)} ${f(y0 - 3)} L${f(x0)} ${f(y0 + 1)}`, 'stroke-width': .5, 'stroke-opacity': .5 }, g);
+                        node('path', { d: taper([x0, y0], [x0 + bend * .2, y0 + lp * .5], [x0 + bend, y0 + lp], wd * .5, wd, 8), fill: '#A04020', 'fill-opacity': .75, stroke: '#3A2E2A', 'stroke-width': .45, 'stroke-opacity': .4 }, g);
+                    }
+                    // la couronne : des grappes bosselées par étages, du dessous plat jusqu'au sommet aplati ;
+                    // chacune cache ce qui est derrière, se remplit de rouge et n'est cernée que sur son bord du haut
+                    const blob = (x, y, r) => {
+                        const n = 7 + Math.floor(fr() * 3), ph = fr() * 6.3, pts = [];
+                        for (let i = 0; i < n; i++) { const a = ph + i / n * 2 * Math.PI; pts.push([x + Math.cos(a) * r, y + Math.sin(a) * r * .6]); }
+                        let all = `M${f(pts[0][0])} ${f(pts[0][1])}`, top = '';
+                        for (let i = 0; i < n; i++) {
+                            const p = pts[(i + 1) % n], am = ph + (i + .5) / n * 2 * Math.PI, k = r * (1.22 + fr() * .12);
+                            const seg = ` Q${f(x + Math.cos(am) * k)} ${f(y + Math.sin(am) * k * .6)} ${f(p[0])} ${f(p[1])}`;
+                            all += seg;
+                            if (Math.sin(am) < .15) top += ` M${f(pts[i][0])} ${f(pts[i][1])}${seg}`;
+                        }
+                        return [all + ' Z', top.trim()];
+                    };
+                    const cr = R * (wide ? .11 : .13), clusters = [];
+                    [.9, .72, .52, .3, .08].forEach(t => {
+                        const hw = R * Math.sqrt(1 - t * t * t), n = Math.max(1, Math.round(hw * 2 / (cr * 1.5)));
+                        for (let k = 0; k < n; k++) {
+                            if (t > .4 && t < .8 && k > 0 && k < n - 1 && fr() < .08) continue;
+                            const x = cx + (n === 1 ? 0 : ((k + .5) / n * 2 - 1) * (hw - cr * .55)) + (fr() - .5) * cr * .5;
+                            const r = cr * (.85 + fr() * .35) * (1 - .25 * Math.abs(x - cx) / R);
+                            clusters.push({ x, y: yu + droop(x, t) - t * domeH + r * .35 + (fr() - .5) * cr * .3, r, t });
+                        }
+                    });
+                    const crown = node('g', {}, flam);
+                    clusters.forEach(c => {
+                        const [all, top] = blob(c.x, c.y, c.r);
+                        node('path', { d: all, fill: '#FAF3EE', 'fill-opacity': .95 }, crown);
+                        node('path', { d: all, fill: c.t > .6 && fr() < .5 ? '#E07A5F' : '#C85A32', 'fill-opacity': f(.42 + fr() * .16) }, crown);
+                        node('path', { d: top, fill: 'none', stroke: 'currentColor', 'stroke-width': .6, 'stroke-opacity': .45, 'stroke-linecap': 'round' }, crown);
+                    });
+                    // le pourtour en dentelle : de petites palmes de fougère dépassent des grappes du bord, vers le haut et vers l'extérieur
+                    let lace = '';
+                    clusters.forEach(c => {
+                        const side = (c.x - cx) / R;
+                        if (c.t < .5 && Math.abs(side) < .65) return;
+                        for (let i = 0; i < 3; i++) {
+                            const a = -Math.PI / 2 + side * 1.1 + (fr() - .5) * 1.6, l = c.r * (.45 + fr() * .3);
+                            const x0 = c.x + Math.cos(a) * c.r * 1.05, y0 = c.y + Math.sin(a) * c.r * .66, ux = Math.cos(a), uy = Math.sin(a);
+                            lace += ` M${f(x0)} ${f(y0)} l${f(ux * l)} ${f(uy * l)}`;
+                            for (let t = .25; t < 1; t += .22) {
+                                const px = x0 + ux * l * t, py = y0 + uy * l * t, tl = 1.8 * (1 - t * .5);
+                                lace += ` M${f(px)} ${f(py)} l${f((ux * .5 - uy) * tl)} ${f((uy * .5 + ux) * tl)} M${f(px)} ${f(py)} l${f((ux * .5 + uy) * tl)} ${f((uy * .5 - ux) * tl)}`;
+                            }
+                        }
+                    });
+                    node('path', { d: lace.trim(), fill: 'none', stroke: 'currentColor', 'stroke-width': .4, 'stroke-opacity': .5, 'stroke-linecap': 'round' }, crown);
+                    // les fleurs : des points clairs et quelques étamines dorées, plus serrés vers le haut, au soleil
+                    const bloom = node('g', { stroke: 'none' }, flam);
+                    for (let k = wide ? 90 : 50; k > 0; k--) {
+                        const c = clusters[Math.floor(fr() * clusters.length)], a = fr() * 6.3, d = c.r * Math.sqrt(fr()) * .8;
+                        node('circle', { cx: f(c.x + Math.cos(a) * d), cy: f(c.y + Math.sin(a) * d * .6), r: f(.7 + fr() * .8), fill: fr() < .22 ? '#E6CA7A' : fr() < .5 ? '#A04020' : '#E07A5F', 'fill-opacity': f(.6 + fr() * .35) }, bloom);
+                    }
+                    lagon.appendChild(flam);
+                }
             };
             build();
             new ResizeObserver(build).observe(lagon);
