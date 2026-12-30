@@ -402,6 +402,15 @@
         @keyframes twinkle { from { opacity: .3; transform: scale(.7); } to { opacity: 1; transform: scale(1); } }
         /* éclat du soleil, posé au-dessus de l'ombre car multiplier n'éclaircit pas : lueur à l'horizon la nuit, puis halo du disque */
         .sun-bloom { --bloom: 255, 150, 96; position: absolute; left: 0; top: 0; opacity: 0; background: radial-gradient(closest-side, rgba(var(--bloom), .72), rgba(var(--bloom), .3) 42%, rgba(var(--bloom), 0)); will-change: transform, opacity; }
+        /* lueur de la lave dans le cratère de la Fournaise, elle aussi au-dessus de l'ombre : elle sort du cratère et éclaire le pied
+           du panache (le bas est fondu pour ne pas déborder sur les flancs), s'éteint quand l'aube atteint le volcan ; la braise y
+           respire (une animation d'opacité, sur la carte graphique) */
+        .crater-glow { position: absolute; left: 0; top: 0; opacity: 0; will-change: transform, opacity;
+                       -webkit-mask-image: linear-gradient(to bottom, #000 58%, transparent 80%); mask-image: linear-gradient(to bottom, #000 58%, transparent 80%); }
+        .crater-glow i { position: absolute; inset: 0; background: radial-gradient(closest-side, rgba(255, 158, 88, .9), rgba(242, 108, 58, .55) 21%, rgba(226, 92, 52, .2) 50%, rgba(226, 92, 52, 0));
+                         animation: braise 3.4s ease-in-out infinite alternate; }
+        @keyframes braise { from { opacity: .62; } to { opacity: 1; } }
+        .crater-glow.off { display: none; }   /* éteinte : retirée de l'affichage, la braise ne respire plus pour rien */
 
         /* En-tête : le bas se fond dans la page (paysage et plantes compris) */
         #hero { -webkit-mask-image: linear-gradient(to bottom, #000 calc(100% - 110px), transparent); mask-image: linear-gradient(to bottom, #000 calc(100% - 110px), transparent); }
@@ -1177,7 +1186,7 @@
     <!-- Lever du soleil : le bleu de la nuit sous la ligne de l'aube, la teinte d'ensemble, les étoiles et l'éclat du soleil -->
     <div id="dawn" class="absolute inset-0 overflow-hidden pointer-events-none z-[30]" aria-hidden="true"><div class="dawn-shade"></div></div>
     <div id="dawn-tint" class="fixed inset-0 pointer-events-none z-[30]" aria-hidden="true"></div>
-    <div id="stars" class="absolute inset-x-0 top-0 h-screen overflow-hidden pointer-events-none z-[31]" aria-hidden="true"><span class="sun-bloom"></span></div>
+    <div id="stars" class="absolute inset-x-0 top-0 h-screen overflow-hidden pointer-events-none z-[31]" aria-hidden="true"><span class="sun-bloom"></span><span class="crater-glow"><i></i></span></div>
 
     <!-- ==================== MUSIQUE DE FOND (MP3) ==================== -->
     <!-- preload="none" : le fichier ne se télécharge qu'au toucher de l'invité -->
@@ -1569,6 +1578,10 @@
             const tint = document.getElementById('dawn-tint');
             const sky = document.getElementById('stars');
             const bloom = sky.querySelector('.sun-bloom');
+            // la lueur du cratère : son centre juste au-dessus de la lèvre du Dolomieu, et sa taille (unités du dessin) ; la montagne
+            // du fond a la même profondeur de parallaxe que le soleil, donc la boîte du soleil situe aussi le cratère
+            const glow = sky.querySelector('.crater-glow');
+            const CRATER_X = 613, CRATER_Y = 69, GLOW_W = 110, GLOW_H = 46;
             const sun = document.getElementById('sun');
             const [, ring, disc] = sun.querySelectorAll('circle');
             const haloStops = [...document.querySelectorAll('#sunglow stop')];
@@ -1608,7 +1621,7 @@
                     return star;
                 });
             document.body.classList.add('dawn-on');
-            let wasDay = false, fringeSet = 0, bloomSize = '';
+            let wasDay = false, fringeSet = 0, bloomSize = '', glowSize = '';
             scrollEffects.push(({ y, vh }) => {
                 const u = y / vh;
                 const t = clamp01((u - SUN_START) / (SUN_END - SUN_START));
@@ -1636,6 +1649,9 @@
                 const bloomO = (0.45 + 0.55 * clamp01(u / 0.08)) * night ** 0.6;
                 const bw = 300 * k, bh = 220 * k;
                 const dark = stars.map(star => night * clamp01((star.offsetTop - front) / fringe));
+                // la lueur s'éteint comme les étoiles : avec la nuit, et dès que la ligne de l'aube passe sur le cratère
+                const gx = box.left + (box.width - 1440 * k) / 2 + CRATER_X * k, gy = baseY + CRATER_Y * k + y;
+                const gw = GLOW_W * k, gh = GLOW_H * k, glowO = night * clamp01((gy - front) / fringe);
                 return () => {
                     wasDay = day;
                     document.body.classList.toggle('dawn-day', day);
@@ -1658,6 +1674,11 @@
                     bloom.style.opacity = bloomO.toFixed(3);
                     bloom.style.setProperty('--bloom', ramp(BLOOM, q).map(Math.round).join(', '));
                     dark.forEach((d, i) => { stars[i].style.opacity = d.toFixed(3); });
+                    const gsize = `${gw.toFixed(0)}x${gh.toFixed(0)}`;
+                    if (gsize !== glowSize) { glow.style.width = `${gw.toFixed(0)}px`; glow.style.height = `${gh.toFixed(0)}px`; glowSize = gsize; }
+                    glow.style.transform = `translate3d(${(gx - gw / 2).toFixed(1)}px, ${(gy - gh / 2).toFixed(1)}px, 0)`;
+                    glow.style.opacity = glowO.toFixed(3);
+                    glow.classList.toggle('off', glowO < .002);
                 };
             });
             requestScrollEffects();
