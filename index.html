@@ -576,17 +576,31 @@
         /* sur grand écran elle déborde du cadre de part et d'autre, sans jamais sortir de l'écran */
         .voile { left: 0; right: 0; }
         @media (min-width: 640px) { .voile { left: max(-24%, calc((100% - 100vw) / 2 + 16px)); right: max(-24%, calc((100% - 100vw) / 2 + 16px)); } }
-        /* l'eau (grain glissant, voir « Eau qui coule ») et les ronds apparaissent en fondu */
-        .voile-eau, .voile-ronds { opacity: 0; transition: opacity 1.8s ease .6s; }
-        .voile.seen .voile-eau, .voile.seen .voile-ronds { opacity: 1; }
+        /* l'eau (grain glissant, voir « Eau qui coule »), les ronds, les nuages et la roche hachurée apparaissent en fondu */
+        .voile-eau, .voile-ronds, .voile-nuages, .voile-roche { opacity: 0; transition: opacity 1.8s ease .6s; }
+        .voile.seen .voile-eau, .voile.seen .voile-ronds, .voile.seen .voile-nuages, .voile.seen .voile-roche { opacity: 1; }
+        /* les nuages qui coiffent le rempart dérivent à peine, d'un seul bloc */
+        .voile-nuages svg { animation: nuages 26s ease-in-out infinite alternate paused; }
+        @keyframes nuages { from { transform: translateX(-10px); } to { transform: translateX(10px); } }
+        /* un fond couleur papier sous l'eau, l'écume et le premier plan (treille, bananier) ; les chouchous, d'or pâle */
+        .voile .masque { fill: #FAF3EE; fill-opacity: .96; stroke: none; }
+        /* la végétation, plus sombre que la roche : on la distingue des nuages et de l'écume, qui restent blancs */
+        .voile .vert { fill: #A04020; fill-opacity: .17; stroke: none; }
+        .voile .chouchou { fill: #E6CA7A; stroke: none; fill-opacity: 0; transition: fill-opacity 1.2s ease 1.6s; }
+        .draw-on.active .chouchou { fill-opacity: .5; }
+        /* la fleur du bananier (la « popote »), d'un terracotta soutenu */
+        .voile .popote { fill: #A04020; stroke: none; fill-opacity: 0; transition: fill-opacity 1.2s ease 1.6s; }
+        .draw-on.active .popote { fill-opacity: .45; }
         /* ronds dans le bassin, au pied de la chute : de petits dessins autonomes qui s'élargissent et s'effacent */
         .voile .rond { position: absolute; width: 24px; height: 8px; margin: -4px 0 0 -12px; overflow: visible; fill: none; stroke: currentColor; stroke-width: .8; opacity: 0;
                        animation: rond var(--rd, 2.4s) ease-out var(--rl, 0s) infinite paused; }
         @keyframes rond { 0% { transform: scale(.3); opacity: .8; } 100% { transform: scale(1.9); opacity: 0; } }
-        .voile.flowing .flot, .voile.flowing .rond { animation-play-state: running; }
+        .voile.flowing .flot, .voile.flowing .rond, .voile.flowing .voile-nuages svg { animation-play-state: running; }
         @media (prefers-reduced-motion: reduce) {
             .voile .rond { animation: none; opacity: .45; }
-            .voile-eau, .voile-ronds { opacity: 1; transition: none; }
+            .voile-eau, .voile-ronds, .voile-nuages, .voile-roche { opacity: 1; transition: none; }
+            .voile .chouchou { fill-opacity: .5; transition: none; }
+            .voile .popote { fill-opacity: .45; transition: none; }
         }
 
         /* Style du cadre photo des alliances */
@@ -796,13 +810,16 @@
         </div>
 
         <!-- Photo des alliances sur tissu terracotta -->
-        <div class="relative mt-36 max-w-xl mx-auto reveal">
-            <!-- Le Voile de la Mariée (cirque de Salazie) : l'eau sort d'une échancrure du rempart, rebondit sur une corniche, puis s'évase
-                 comme un voile derrière les alliances, jusqu'à un bassin sous la légende ; tout est tracé par le script (9 ter) -->
-            <div id="voile" class="voile decor absolute -top-32 -bottom-24 text-terracotta-dark/70" aria-hidden="true">
+        <div class="relative mt-52 max-w-xl mx-auto reveal">
+            <!-- Le Voile de la Mariée (cirque de Salazie) : un rempart vertical dont la crête se perd dans les nuages ; des chutes séparées
+                 y sautent de corniche en corniche, la plus large s'évase en voile derrière les alliances jusqu'au bassin ; sur la paroi,
+                 fanjans, touffes de végétation et lianes ; au premier plan, une treille de chouchou et un bananier. Tracé par le script (9 ter) -->
+            <div id="voile" class="voile decor absolute -top-48 -bottom-24 text-terracotta-dark/70" aria-hidden="true">
+                <svg class="voile-roche absolute inset-0 w-full h-full overflow-visible"></svg>
                 <svg class="voile-trait draw-on absolute inset-0 w-full h-full overflow-visible"></svg>
                 <div class="voile-eau eau-grain absolute inset-0"></div>
                 <div class="voile-ronds absolute inset-0"></div>
+                <div class="voile-nuages absolute inset-x-0 top-0"></div>
             </div>
             <!-- Papillon la Pâture, endémique de La Réunion, posé sur le cadre -->
             <div class="decor absolute -top-7 -right-2 sm:-right-7 z-10 w-12 sm:w-14 rotate-[18deg] text-terracotta-dark/80" aria-hidden="true">
@@ -1640,10 +1657,12 @@
         // 9 bis½. Eau qui coule (cascade, torrent) : les fils deviennent un masque fixe ; derrière, deux grains de traits verticaux
         //     (une colonne tous les 2 px, 120 px de période) glissent d'une période, chacun à sa vitesse
         const svgUrl = markup => `url("data:image/svg+xml,${encodeURIComponent(markup)}")`;
-        function flowingWater(host, threads, w, h, rnd, layers) {
+        //     hide : des silhouettes de premier plan, retirées du masque (l'eau passe derrière elles)
+        function flowingWater(host, threads, w, h, rnd, layers, hide = '') {
             const f = v => (+v).toFixed(1);
             host.replaceChildren();
-            host.style.setProperty('--fils', svgUrl(`<svg xmlns="http://www.w3.org/2000/svg" width="${w}" height="${h}" viewBox="0 0 ${w} ${h}"><g fill="none" stroke="#000" stroke-linecap="round">${threads.join('')}</g></svg>`));
+            const cut = hide && `<defs><mask id="c"><rect width="${w}" height="${h}" fill="#fff"/><g fill="#000">${hide}</g></mask></defs>`;
+            host.style.setProperty('--fils', svgUrl(`<svg xmlns="http://www.w3.org/2000/svg" width="${w}" height="${h}" viewBox="0 0 ${w} ${h}">${cut}<g fill="none" stroke="#000" stroke-linecap="round"${hide && ' mask="url(#c)"'}>${threads.join('')}</g></svg>`));
             layers.forEach(([cover, dur]) => {
                 const parts = ['', '', ''];
                 for (let x = 1; x < 64; x += 2) {
@@ -1669,7 +1688,7 @@
         // l'eau tombe à la même vitesse quelle que soit la hauteur) ; elle ne coule que lorsque la cascade est à l'écran.
         const voile = document.getElementById('voile');
         if (voile) {
-            const eau = voile.querySelector('.voile-eau'), ronds = voile.querySelector('.voile-ronds'), trait = voile.querySelector('.voile-trait');
+            const eau = voile.querySelector('.voile-eau'), ronds = voile.querySelector('.voile-ronds'), trait = voile.querySelector('.voile-trait'), nuages = voile.querySelector('.voile-nuages'), roche = voile.querySelector('.voile-roche');
             const NS = 'http://www.w3.org/2000/svg';
             const f = v => (+v).toFixed(1);
             const node = (tag, attrs, style) => { const el = document.createElementNS(NS, tag); for (const k in attrs) el.setAttribute(k, attrs[k]); if (style) el.style.cssText = style; return el; };
@@ -1680,12 +1699,34 @@
                 built = key;
                 let seed = 7;
                 const rnd = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
-                trait.setAttribute('viewBox', `0 0 ${w} ${h}`);
-                [trait, eau, ronds].forEach(el => el.replaceChildren());
+                [trait, roche].forEach(el => el.setAttribute('viewBox', `0 0 ${w} ${h}`));
+                [trait, eau, ronds, nuages, roche].forEach(el => el.replaceChildren());
                 const ink = (d, width = 1, alpha = 1) => trait.appendChild(node('path', { class: 'ink', pathLength: 1, d, 'stroke-width': width, 'stroke-opacity': alpha }));
-                // repères : axe, bord du rempart, pied de la chute ; demi-largeurs du rempart (L), de l'échancrure (N), du voile en bas (B)
-                const cx = w / 2, lip = 40, end = h - 58;
-                const wide = w > 600, L = Math.min(w * .4, 330), N = Math.min(w * .24, 110), B = L - 26, R = B + (wide ? 34 : 20);
+                // repères : le cadre et la légende, mesurés dans la boîte de la cascade (offset* ignore le glissement du « reveal »)
+                const frame = voile.parentElement.querySelector('.ring-frame'), cap = frame.nextElementSibling;
+                const fx0 = frame.offsetLeft - voile.offsetLeft, fx1 = fx0 + frame.offsetWidth;
+                const fy0 = frame.offsetTop - voile.offsetTop, fy1 = fy0 + frame.offsetHeight;
+                const capY = cap.offsetTop - voile.offsetTop + cap.offsetHeight;
+                const cx = w / 2, wide = fx0 > 40, end = h - 30, U = fy0;
+                const behind = (x, y) => x > fx0 + 6 && x < fx1 - 6 && y > fy0 + 6 && y < fy1 - 6;   // caché par la photo
+                // le premier plan reçoit un fond couleur papier (il cache les traits de derrière) et sa silhouette retire l'eau du masque
+                const hide = [];
+                const solid = d => { trait.appendChild(node('path', { class: 'masque', d })); hide.push(`<path d="${d}"/>`); };
+                const hideLine = (d, wd) => hide.push(`<path d="${d}" fill="none" stroke="#000" stroke-width="${wd}" stroke-linecap="round"/>`);
+                // une forme dessinée autour de (0, 0), posée en (x, y), mise à l'échelle et tournée (commandes absolues M, L, Q, C, Z)
+                const place = (d, x, y, sx, rot = 0, sy = sx) => {
+                    const c = Math.cos(rot), s = Math.sin(rot);
+                    return d.replace(/(-?\d*\.?\d+)[ ,]+(-?\d*\.?\d+)/g, (_, a, b) => { const X = a * sx, Y = b * sy; return `${f(x + X * c - Y * s)} ${f(y + X * s + Y * c)}`; });
+                };
+                // une courbe douce par une suite de points (Catmull-Rom → Bézier)
+                const curve = (pts, close) => {
+                    let d = `M${f(pts[0][0])} ${f(pts[0][1])}`;
+                    for (let i = 0; i < pts.length - 1; i++) {
+                        const p0 = pts[Math.max(0, i - 1)], p1 = pts[i], p2 = pts[i + 1], p3 = pts[Math.min(pts.length - 1, i + 2)];
+                        d += ` C${f(p1[0] + (p2[0] - p0[0]) / 6)} ${f(p1[1] + (p2[1] - p0[1]) / 6)} ${f(p2[0] - (p3[0] - p1[0]) / 6)} ${f(p2[1] - (p3[1] - p1[1]) / 6)} ${f(p2[0])} ${f(p2[1])}`;
+                    }
+                    return close ? `${d} Z` : d;
+                };
                 const tuft = (x, y, size, alpha = .75) => {
                     let d = '';
                     [[-7, 11], [-2, 15], [4, 12], [8, 8]].forEach(([dx, hh]) => { d += ` M${f(x)} ${f(y)} q${f(dx * .3 * size)} ${f(-hh * .6 * size)} ${f(dx * size)} ${f(-hh * size)}`; });
@@ -1712,87 +1753,310 @@
                     ink(scales.trim(), .6, .5);
                     [168, -150, -112, -68, -30, 12].forEach(a => frond(tx, ty, (Math.abs(a + 90) < 30 ? 15 : 20) * size, a + lean * 6));
                 };
-                // le rempart : deux épaules et, au milieu, l'échancrure arrondie par où l'eau déborde
-                ink(`M${f(cx - L - 30)} ${lip - 16} C${f(cx - L)} ${lip - 19} ${f(cx - N - 34)} ${lip - 11} ${f(cx - N)} ${lip} C${f(cx - N / 2)} ${lip + 3} ${f(cx + N / 2)} ${lip + 3} ${f(cx + N)} ${lip} C${f(cx + N + 34)} ${lip - 11} ${f(cx + L)} ${lip - 19} ${f(cx + L + 30)} ${lip - 16}`, 1.3);
-                // les parois de la gorge, de chaque épaule jusqu'au bassin, avec leurs hachures et des fougères accrochées
-                const wallX = (side, y) => { const t = (y - lip) / (end - lip); return cx + side * (L - 6 + 9 * Math.sin(t * 9) + t * 22); };
-                const spans = [[lip - 14, lip + (end - lip) * .3], [lip + (end - lip) * .8, end + 4]];
-                [-1, 1].forEach(side => {
-                    if (wide) spans.forEach(([y0, y1]) => {
-                        let d = `M${f(wallX(side, y0))} ${f(y0)}`;
-                        for (let y = y0 + 12; y < y1; y += 12) d += ` L${f(wallX(side, y))} ${f(y)}`;
-                        ink(`${d} L${f(wallX(side, y1))} ${f(y1)}`, 1, .7);
-                        let hatch = '';
-                        for (let y = y0 + 16; y < y1 - 8; y += 24 + rnd() * 12) {
-                            const x = wallX(side, y) + side * 4;
-                            hatch += ` M${f(x)} ${f(y)} l${f(side * (6 + rnd() * 6))} ${f(5 + rnd() * 6)}`;
-                        }
-                        if (hatch) ink(hatch.trim(), .7, .45);
-                        const y = y0 + (y1 - y0) * (.45 + rnd() * .2);
-                        frond(wallX(side, y), y, 16 + rnd() * 8, side < 0 ? 15 + rnd() * 20 : 165 - rnd() * 20);
-                    });
-                    tuft(cx + side * (N + (L - N) * .45), lip - 9, 1);
-                    tuft(cx + side * (L - 4), lip - 18, .9);
-                    fanjan(cx + side * (wide ? L + 26 : L + 8), lip - (wide ? 17 : 18), wide ? 1.25 : .7, side * .4);
-                });
-                // le bassin : un ovale en perspective, ses remous et ses rochers
-                ink(`M${f(cx - R)} ${f(end + 4)} A${f(R)} 17 0 0 0 ${f(cx + R)} ${f(end + 4)}`, 1.1);
-                ink(`M${f(cx - R * .72)} ${f(end + 11)} A${f(R * .72)} 10 0 0 0 ${f(cx + R * .72)} ${f(end + 11)}`, .8, .55);
-                ink(`M${f(cx - R * .4)} ${f(end + 16)} A${f(R * .4)} 6 0 0 0 ${f(cx + R * .4)} ${f(end + 16)}`, .7, .35);
-                [-1, 1].forEach(side => {
-                    const x = cx + side * R;
-                    ink(`M${f(x - side * 30)} ${f(end + 14)} C${f(x - side * 30)} ${f(end - 6)} ${f(x + side * 4)} ${f(end - 16)} ${f(x + side * 22)} ${f(end - 8)} C${f(x + side * 34)} ${f(end - 2)} ${f(x + side * 36)} ${f(end + 10)} ${f(x + side * 32)} ${f(end + 18)}`, 1.1);
-                    ink(`M${f(x - side * 18)} ${f(end - 2)} C${f(x - side * 12)} ${f(end - 9)} ${f(x + side * 2)} ${f(end - 11)} ${f(x + side * 12)} ${f(end - 7)}`, .7, .5);
-                    tuft(x + side * 8, end - 12, .8);
-                });
-                // la corniche où l'eau rebondit avant de s'évaser : ce palier fait reconnaître le Voile de la Mariée
-                const ledge = lip + 52, M = N - 4;
-                ink(`M${f(cx - M - 14)} ${ledge + 6} C${f(cx - M - 15)} ${ledge + 1} ${f(cx - M - 10)} ${ledge - 1} ${f(cx - M - 4)} ${ledge} `
-                  + `C${f(cx - M / 2)} ${ledge - 2} ${f(cx + M / 2)} ${ledge + 1} ${f(cx + M + 4)} ${ledge - 1} C${f(cx + M + 10)} ${ledge - 2} ${f(cx + M + 15)} ${ledge + 1} ${f(cx + M + 14)} ${ledge + 6}`, 1, .8);
-                let under = '';
-                for (let x = cx - M - 8; x < cx + M + 8; x += 7 + rnd() * 6) under += ` M${f(x)} ${ledge + 3} l${f(-2 - rnd() * 2)} ${f(4 + rnd() * 3)}`;
-                ink(under.trim(), .6, .35);
-                // de part et d'autre du premier saut, la roche en strates et des frondes qui pendent du rebord
-                [-1, 1].forEach(side => {
-                    let strata = '';
-                    for (let y = lip + 9; y < ledge - 4; y += 8 + rnd() * 6) {
-                        const x = cx + side * (N + 4 + rnd() * 6), len = 8 + rnd() * (wide ? 26 : 12);
-                        strata += ` M${f(x)} ${f(y)} l${f(side * len)} ${f(1 + rnd() * 2)}`;
-                    }
-                    ink(strata.trim(), .7, .4);
-                    frond(cx + side * (N + 2), lip + 1, wide ? 15 : 11, side < 0 ? 118 : 62);
-                });
-                // les fils d'eau, tracés une fois : presque droits jusqu'à la corniche, puis ils s'évasent comme un voile
-                const n = Math.round(Math.min(28, 10 + w / 40)), fall = end - ledge, mask = [];
-                for (let i = 0; i < n; i++) {
-                    const u = (i + .5) / n, xt = cx - N + 10 + (2 * N - 20) * u + (rnd() - .5) * 5;
-                    const xl = cx + (xt - cx) * .92 + (rnd() - .5) * 2;
-                    const xb = cx + Math.max(-B, Math.min(B, (xl - cx) * (B / N) * (.88 + rnd() * .2)));
-                    const d = `M${f(xt)} ${lip + 1} C${f(xt)} ${lip + 20} ${f(xl)} ${ledge - 22} ${f(xl)} ${ledge} `
-                            + `M${f(xl)} ${ledge + 3} C${f(xl + (xb - xl) * .04)} ${f(ledge + fall * .2)} ${f(xl + (xb - xl) * .55)} ${f(ledge + fall * .55)} ${f(xb)} ${f(end)}`;
-                    ink(d, f(.35 + rnd() * .4), f(.16 + rnd() * .16));
-                    mask.push(`<path d="${d}" stroke-width="${f(1.1 + rnd() * .9)}" stroke-opacity="${(.55 + rnd() * .45).toFixed(2)}"/>`);
-                }
-                flowingWater(eau, mask, w, h, rnd, [[.8, 1.05], [.55, .8]]);
-                // l'écume, sur la corniche et au pied de la chute : dessinée une fois
-                const foamLine = (x0, x1, y0, gaps) => {
-                    let d = '';
-                    for (let x = x0, k = 0; x < x1 - 8; k++) {
-                        const step = 5 + rnd() * 10, edge = 1 - Math.abs(x - cx) / ((x1 - x0) / 2);
-                        if (rnd() < gaps + (1 - edge) * .4) { x += step; continue; } // des trous, plus nombreux vers les bords
-                        d += ` M${f(x)} ${f(y0 + (k % 2) * 3 + (rnd() - .5) * 2)} a${f(step / 2)} ${f(step * (.25 + rnd() * .25))} 0 0 1 ${f(step)} 0`;
-                        x += step * (.55 + rnd() * .4);
-                    }
-                    if (d) ink(d.trim(), .8, .6);
+                // un petit nuage : celui de l'en-tête, repris pour la brume, l'écume des corniches et la crête
+                const puff = 'M8 33 C2 33 2 25 10 24 C10 15 21 11 28 17 C32 7 47 5 53 14 C59 5 75 7 77 18 C85 13 97 17 96 25 C105 24 107 33 100 33 Z';
+                const curls = 'M28 17 C30 20 30 23 28 25 M53 14 C55 18 55 21 53 23 M77 18 C79 21 78 24 76 25';
+                const paper = d => trait.appendChild(node('path', { class: 'masque', d }));   // un fond couleur papier, sans toucher à l'eau
+                // la gerbe d'écume là où l'eau frappe : un petit nuage blanc posé sur la roche
+                const spray = (lo, hi, y, tall) => {
+                    const sx = (hi - lo + 12) / 105, sy = tall / 28, d = place(puff, lo - 6 - 2 * sx, y - 33 * sy, sx, 0, sy);
+                    paper(d); ink(d, .7, .6);
                 };
-                foamLine(cx - M, cx + M, ledge - 3, .15);
-                foamLine(cx - B * .92, cx + B * .92, end + 1, .3);
-                // trois ronds dans le bassin
-                for (let k = 0; k < 3; k++) {
-                    const r = ronds.appendChild(node('svg', { class: 'rond', viewBox: '-12 -4 24 8' },
-                        `left: ${f(cx + (k - 1) * B * .45 + (rnd() - .5) * 20)}px; top: ${f(end + 9 + rnd() * 6)}px; --rd: ${(2.2 + rnd() * .9).toFixed(2)}s; --rl: -${(rnd() * 2).toFixed(2)}s`));
-                    r.appendChild(node('ellipse', { rx: 10, ry: 2.4 }));
+
+                // la crête du rempart, plus haute sur les côtés (le cirque se referme), avec quelques pitons ; les nuages la coiffent
+                const ph = [rnd() * 7, rnd() * 7, rnd() * 7];
+                const crestY = x => { const u = (x - cx) / (w / 2); return 62 - 46 * u * u + 3.5 * Math.sin(x / 21 + ph[0]) + 2 * Math.sin(x / 7.5 + ph[1]) - 15 * Math.max(0, Math.sin(x / 53 + ph[2])) ** 10; };
+                const crestPts = [];
+                for (let x = -4; x <= w + 4; x += 5) crestPts.push(`${f(x)} ${f(crestY(x))}`);
+                ink(`M${crestPts.join(' L')}`, 1.1, .85);
+
+                // les chutes : des filets séparés qui sautent de corniche en corniche, à des hauteurs différentes ;
+                // la plus large s'évase en voile jusqu'au bassin. L'eau reste couleur papier : la roche hachurée la fait ressortir
+                const xa = cx - w * (wide ? .16 : .27), xm = cx + w * .06, xc = cx + w * (wide ? .22 : .34);
+                const falls = [
+                    { x: xa, y0: crestY(xa) + 3, ledges: [U * .44, U * .76], n: 4, gap: 2.4 },
+                    { x: xm, y0: crestY(xm) + 3, ledges: [U * .36, U * .64, U * .88], n: 7, gap: 2.6, voile: true },
+                    { x: xc, y0: U * .5, ledges: [U * .79], n: 3, gap: 2.2 },
+                ];
+                if (wide) falls.push(
+                    { x: fx0 * .6, y0: crestY(fx0 * .6) + 3, ledges: [U * .6, fy0 + (fy1 - fy0) * .28, fy0 + (fy1 - fy0) * .66], n: 4, gap: 2.4 },
+                    { x: w - fx0 * .55, y0: U * .8, ledges: [fy0 + (fy1 - fy0) * .22, fy0 + (fy1 - fy0) * .6], n: 3, gap: 2.2 });
+                const mask = [], edges = [], shade = [];
+                falls.forEach(F => {
+                    const stops = [F.y0, ...F.ledges, end + 2], T = stops.length - 1;
+                    const drift = stops.map((_, j) => j ? (rnd() - .5) * 7 : 0);   // chaque corniche avance un peu : l'eau repart de son rebord
+                    const spread = stops.map((_, j) => j === T ? (F.voile ? 4 : 2) : 1 + (F.voile ? .6 : .35) * j);
+                    F.hw = (F.n - 1) / 2 * F.gap * spread[T] + 5;
+                    F.xs = [];
+                    for (let s = 0; s < F.n; s++) {
+                        const o = (s - (F.n - 1) / 2) * F.gap + (rnd() - .5) * 1.2;
+                        F.xs.push(stops.map((_, j) => F.x + drift.slice(0, j + 1).reduce((a, b) => a + b, 0) + o * spread[j] + (j ? (rnd() - .5) * 1.4 : 0)));
+                    }
+                    const col = j => F.xs.map(r => r[j]);
+                    F.sway = stops.map((_, j) => (rnd() - .5) * Math.min(14, (stops[j + 1] - stops[j]) * .06 || 0));
+                    for (let j = 0; j < T; j++) {
+                        const y0 = stops[j] + (j ? 2 : 0), y1 = stops[j + 1], dy = y1 - y0;
+                        const lo0 = Math.min(...col(j)) - 1.8, hi0 = Math.max(...col(j)) + 1.8, lo1 = Math.min(...col(j + 1)) - 1.8, hi1 = Math.max(...col(j + 1)) + 1.8;
+                        const sw = F.sway[j];
+                        const left = `M${f(lo0)} ${f(y0)} C${f(lo0 + sw)} ${f(y0 + dy * .3)} ${f(lo1 - sw)} ${f(y0 + dy * .6)} ${f(lo1)} ${f(y1)}`;
+                        const right = `M${f(hi0)} ${f(y0)} C${f(hi0 + sw)} ${f(y0 + dy * .3)} ${f(hi1 - sw)} ${f(y0 + dy * .6)} ${f(hi1)} ${f(y1)}`;
+                        paper(`${left} L${f(hi1)} ${f(y1)} C${f(hi1 - sw)} ${f(y0 + dy * .6)} ${f(hi0 + sw)} ${f(y0 + dy * .3)} ${f(hi0)} ${f(y0)} Z`);
+                        edges.push(left, right);
+                    }
+                    F.xs.forEach(row => {
+                        let d = '';
+                        for (let j = 0; j < T; j++) {
+                            const y0 = stops[j] + (j ? 2 : 0), y1 = stops[j + 1], dy = y1 - y0, a = row[j], b = row[j + 1];
+                            d += ` M${f(a)} ${f(y0)} C${f(a + F.sway[j])} ${f(y0 + dy * .3)} ${f(b - F.sway[j])} ${f(y0 + dy * .6)} ${f(b)} ${f(y1)}`;
+                        }
+                        d = d.trim();
+                        ink(d, f(.35 + rnd() * .35), f(.14 + rnd() * .14));
+                        mask.push(`<path d="${d}" stroke-width="${f(1.1 + rnd() * .9)}" stroke-opacity="${(.55 + rnd() * .45).toFixed(2)}"/>`);
+                    });
+                    // les corniches : un rebord de roche, son ombre portée (hachures serrées) et la gerbe d'écume
+                    F.ledges.forEach((y, k) => {
+                        const lo = Math.min(...col(k + 1)) - 3, hi = Math.max(...col(k + 1)) + 3;
+                        if (behind(lo - 9, y) && behind(hi + 9, y)) return;
+                        ink(`M${f(lo - 11)} ${f(y + 5)} C${f(lo - 8)} ${f(y + 1)} ${f(lo - 4)} ${f(y + 2)} ${f(lo + .5)} ${f(y + 2.5)} M${f(hi - .5)} ${f(y + 2)} C${f(hi + 4)} ${f(y + 1.5)} ${f(hi + 8)} ${f(y + .5)} ${f(hi + 11)} ${f(y + 4)}`, .9, .75);
+                        let froth = '';
+                        for (let x = lo + 1; x < hi - 2;) { const st = 2.5 + rnd() * 3; if (rnd() < .7) froth += ` M${f(x)} ${f(y + 3 + rnd() * 2)} q${f(st / 2)} ${f(-1.6)} ${f(st)} 0`; x += st * (.8 + rnd() * .5); }
+                        if (froth) ink(froth.trim(), .5, .4);
+                        for (let x = lo - 8; x < hi + 9; x += 1.8 + rnd()) shade.push(`M${f(x)} ${f(y + 5 + rnd() * 1.5)} l${f(-.6)} ${f(3 + rnd() * 6)}`);
+                        let drops = '';
+                        for (let i = 0; i < 4 + (hi - lo) / 6; i++) {
+                            const sd = rnd() < .5 ? -1 : 1, x = (sd < 0 ? lo - 2 : hi + 2) + sd * rnd() * 9, y2 = y + 1 + rnd() * 9;
+                            drops += ` M${f(x)} ${f(y2)} l0 .6`;
+                        }
+                        ink(drops.trim(), 1.3, .5);
+                    });
+                    F.stops = stops;
+                    if (F.y0 > crestY(F.x) + 20) { tuft(F.x - 3, F.y0 + 1, .7, .6); frond(F.x + 3, F.y0 - 1, 10, -25); }   // la source, dans une touffe
+                });
+                ink(edges.join(' '), .55, .5);
+                const nearFall = (x, y, pad = 6) => falls.some(F => y > F.y0 - 8 && Math.abs(x - F.x) < F.hw + pad);
+
+                // la roche : un lavis terracotta sous la crête et des hachures verticales, serrées à l'ombre des arêtes du rempart ;
+                // elles s'éclaircissent vers les bords (une vignette irrégulière, pas un rectangle). Elle apparaît en fondu, sans tracé progressif
+                const fade = wide ? 150 : 44, edgeOf = (x, y) => Math.min(1, Math.min(x, w - x) / fade * (.75 + .5 * Math.abs(Math.sin(y / 37 + x / 90))));
+                const ridges = [];
+                for (let k = 0, tries = 0; k < (wide ? 9 : 4) && tries < 100; tries++) {
+                    const x = 10 + rnd() * (w - 20);
+                    if (nearFall(x, U * .5, 10) || ridges.some(r => Math.abs(r.x - x) < (wide ? 50 : 40))) continue;
+                    k++;
+                    ridges.push({ x, p: rnd() * 7, band: 12 + rnd() * 14, y1: end - 4 - rnd() * (end * .35) });
                 }
+                const ridgeX = (r, y) => r.x + 5 * Math.sin(y / 47 + r.p) + 2 * Math.sin(y / 13 + r.p);
+                let light = '', deep = shade.join(' '), arets = '';
+                ridges.forEach(r => {
+                    for (let y = crestY(r.x) + 1 + rnd() * 10; y < r.y1;) {
+                        const seg = 30 + rnd() * 90, y2 = Math.min(r.y1, y + seg);
+                        let d = '', open = false;
+                        for (let yy = y; yy < y2; yy += 8 + rnd() * 10) {
+                            const x = ridgeX(r, yy) + (rnd() - .5) * 3;
+                            if (behind(x, yy)) { open = false; continue; }
+                            d += `${open ? ' L' : ' M'}${f(x)} ${f(yy)}`; open = true;
+                            if (rnd() < .18) d += ` M${f(x)} ${f(yy)} l${f(4 + rnd() * 7)} ${f(1 + rnd() * 2)} M${f(x)} ${f(yy)}`;
+                        }
+                        arets += d;
+                        y = y2 + 8 + rnd() * 22;
+                    }
+                });
+                const low = fy0 + (fy1 - fy0) * .25, vfade = y => y < low ? 1 : 1 - .65 * Math.min(1, (y - low) / (end - low));
+                for (let c0 = -1; c0 < w;) {
+                    const cw = 9 + rnd() * 10, cxm = c0 + cw / 2, rows = [];
+                    for (let y = crestY(cxm) + 2 + rnd() * 6; y < end - 4;) { const len = 6 + rnd() * 22; rows.push([y, len]); y += len + 2 + rnd() * 8; }
+                    for (let x = c0 + 1 + rnd(); x < c0 + cw; x += 2.1 + rnd() * 1.2) {
+                        rows.forEach(([y0, len0]) => {
+                            const y = Math.max(crestY(x) + 1, y0 + (rnd() - .5) * 2), len = len0 + (rnd() - .5) * 3;
+                            let dens = .16;
+                            ridges.forEach(r => { const dd = x - ridgeX(r, y); if (y < r.y1 && dd > 0 && dd < r.band) dens = Math.max(dens, .22 + .73 * (1 - dd / r.band) ** 1.4); });
+                            if (rnd() < dens * edgeOf(x, y) * vfade(y) && !(behind(x, y) && behind(x, y + len))) {
+                                const seg = ` M${f(x)} ${f(y)} l${f(len * .04)} ${f(Math.min(len, end - 3 - y))}`;
+                                if (dens > .45) deep += seg; else light += seg;
+                            }
+                        });
+                    }
+                    c0 += cw;
+                }
+                let floor = `M${f(w + 2)} ${f(end - 2)}`;
+                for (let x = w; x >= -2; x -= 8) floor += ` L${f(x)} ${f(end - 2 + 1.2 * Math.sin(x / 13))}`;
+                roche.innerHTML = `<defs><linearGradient id="voile-bas" gradientUnits="userSpaceOnUse" x1="0" y1="${f(low)}" x2="0" y2="${f(end)}"><stop offset="0" stop-color="#fff"/><stop offset="1" stop-color="#5a5a5a"/></linearGradient>`
+                    + `<mask id="voile-fondu" maskUnits="userSpaceOnUse" x="0" y="0" width="${w}" height="${h}"><rect width="${w}" height="${h}" fill="url(#voile-bas)"/></mask><linearGradient id="voile-lavis" x1="0" x2="1"><stop offset="0" stop-color="#C85A32" stop-opacity="0"/><stop offset="${f(fade / w * 1.6)}" stop-color="#C85A32" stop-opacity=".13"/>`
+                    + `<stop offset="${f(1 - fade / w * 1.6)}" stop-color="#C85A32" stop-opacity=".13"/><stop offset="1" stop-color="#C85A32" stop-opacity="0"/></linearGradient></defs>`
+                    + `<path d="M${crestPts.join(' L')} L${f(w + 4)} ${f(end - 2)} ${floor.slice(1)} Z" fill="url(#voile-lavis)" mask="url(#voile-fondu)"/>`
+                    + `<g fill="none" stroke="#A04020" stroke-linecap="round" stroke-width=".55"><path d="${light.trim()}" stroke-opacity=".26"/><path d="${deep.trim()}" stroke-opacity=".46"/><path d="${arets.trim()}" stroke-opacity=".5" stroke-width=".8"/></g>`;
+
+                // la végétation accrochée au rempart : des coussins de feuillage clairs sur la roche sombre, des fougères qui en sortent
+                const butterfly = [fx1 - 60, fy0 - 40, fx1 + 30, fy0 + 10];
+                const free = (x, y, pad = 8) => !nearFall(x, y, pad) && !behind(x - pad, y) && !behind(x + pad, y) && y > crestY(x) + 8 && y < end - 14
+                    && !(y > capY - 34 && y < capY + 8 && Math.abs(x - cx) < 150) && !(x > butterfly[0] && x < butterfly[2] && y > butterfly[1] && y < butterfly[3]);
+                const placed = [];
+                const cushion = (x, y, r) => {
+                    const k = 7 + Math.round(r / 2.5), a0 = rnd() * 6.3;
+                    const pts = Array.from({ length: k }, (_, i) => { const a = a0 + i / k * Math.PI * 2, q = 1 + (rnd() - .5) * .2; return [x + Math.cos(a) * r * q, y + Math.sin(a) * r * .62 * q]; });
+                    let d = `M${f(pts[0][0])} ${f(pts[0][1])}`;
+                    pts.forEach((p, i) => { const n = pts[(i + 1) % k], c = Math.hypot(n[0] - p[0], n[1] - p[1]) * (.56 + rnd() * .2); d += ` A${f(c)} ${f(c)} 0 0 1 ${f(n[0])} ${f(n[1])}`; });
+                    paper(`${d} Z`); trait.appendChild(node('path', { class: 'vert', d: `${d} Z` })); ink(`${d} Z`, .75, .65);
+                    let v = '';
+                    for (let i = 0; i < 1 + r / 7; i++) { const px = x + (rnd() - .5) * r, py = y + (rnd() - .3) * r * .5, l = 1.6 + rnd() * 2.4; v += ` M${f(px - l)} ${f(py)} q${f(l)} ${f(-l * .8)} ${f(2 * l)} 0`; }
+                    ink(v.trim(), .5, .42);
+                    placed.push([x, y, r]);
+                };
+                // les fanjans, chacun sur son coussin
+                (wide ? [[fx0 * .24, U * .95, 1.15, .35], [w - fx0 * .22, U * .58, 1.2, -.3], [fx0 * .26, fy1 - 64, 1, .3], [w - fx0 * .3, fy0 + (fy1 - fy0) * .46, .95, -.35]]
+                      : [[18, U * .66, .7, .35], [w - 16, U * .4, .6, -.35]]).forEach(([x, y, s, l]) => { cushion(x, y + 2, 9 * s + 4); fanjan(x, y, s, l); });
+                for (let k = 0, tries = 0; k < (wide ? 22 : 9) && tries < 500; tries++) {
+                    const top = rnd() < .4, rg = ridges[Math.floor(rnd() * ridges.length)];
+                    let x = 6 + rnd() * (w - 12), y = top ? crestY(x) + 12 + rnd() * 40 : crestY(x) + 20 + rnd() * (end - crestY(x) - 30);
+                    if (!top && rg && rnd() < .65) x = ridgeX(rg, y) + 3 + rnd() * 6;
+                    const r = (wide ? 7 : 6) + rnd() * (wide ? 11 : 7);
+                    if (y > low + 40 || !free(x, y, r + 5) || placed.some(([px, py, pr]) => Math.hypot(px - x, (py - y) * 1.6) < pr + r * .7)) continue;
+                    k++;
+                    cushion(x, y, r);
+                    if (rnd() < .5 && free(x + r * .9, y + r * .35, r * .7)) cushion(x + (rnd() < .5 ? -1 : 1) * r * .9, y + r * .35, r * (.55 + rnd() * .2));
+                    if (rnd() < .4) {
+                        let lianes = '';
+                        for (let i = 0; i < 2 + rnd() * 3; i++) { const lx = x + (rnd() - .5) * r * 1.2, l = 8 + rnd() * 18; lianes += ` M${f(lx)} ${f(y + r * .5)} q${f((rnd() - .5) * 5)} ${f(l / 2)} ${f((rnd() - .5) * 3)} ${f(l)}`; }
+                        ink(lianes.trim(), .5, .5);
+                    }
+                    if (rnd() < .45) { const dir = x < cx ? -1 : 1; frond(x + dir * r * .7, y, 8 + r * .55, dir < 0 ? 150 + rnd() * 30 : 30 - rnd() * 30); }
+                }
+
+                // feuille de bananier : une nervure arquée, un limbe large, des nervures obliques et quelques déchirures
+                const bananaLeaf = (x, y, ang, len, wid, droop, fg) => {
+                    const a = ang * Math.PI / 180, ca = Math.cos(a), sa = Math.sin(a);
+                    const P = t => [x + ca * len * t, y + sa * len * t + droop * len * t * t];
+                    const N = t => { const dx = ca, dy = sa + 2 * droop * t, m = Math.hypot(dx, dy); return [-dy / m, dx / m]; };
+                    const half = t => wid * Math.sin(Math.PI * Math.min(t * 1.06, 1)) ** .45 * Math.min(1, t / .12);
+                    const edge = (t, s) => { const p = P(t), n = N(t), hw = half(t); return [p[0] + n[0] * hw * s, p[1] + n[1] * hw * s]; };
+                    const ts = Array.from({ length: 13 }, (_, i) => i / 12);
+                    const outline = curve([...ts.map(t => edge(t, 1)), ...ts.slice(0, -1).reverse().map(t => edge(t, -1))], true);
+                    if (fg) solid(outline); else paper(outline);
+                    trait.appendChild(node('path', { class: 'vert', d: outline, 'fill-opacity': .1 }));
+                    ink(outline, .8, .8);
+                    ink(curve(ts.map(P)), .7, .7);
+                    let veins = '', tears = '';
+                    for (let t = .16; t < .9; t += .07 + rnd() * .05) {
+                        const s = rnd() < .5 ? 1 : -1, p = P(t), e = edge(t + .06, s);
+                        if (rnd() < .25) { const m = edge(t + .03, s * .2); tears += ` M${f(e[0])} ${f(e[1])} L${f(m[0])} ${f(m[1])}`; }
+                        else veins += ` M${f(p[0])} ${f(p[1])} L${f(e[0])} ${f(e[1])}`;
+                    }
+                    if (veins) ink(veins.trim(), .4, .35);
+                    if (tears) ink(tears.trim(), .7, .75);
+                };
+
+                // le bassin : la rive du fond (où la roche s'arrête), un ovale en perspective, ses remous, la brume au pied des chutes, deux rochers
+                const R = wide ? (w - fx0 * .5) / 2 : w * .46;
+                ink(`M${f(cx - R)} ${f(end)} A${f(R)} 15 0 0 0 ${f(cx + R)} ${f(end)}`, 1.1);
+                ink(`M${f(cx - R * .7)} ${f(end + 8)} A${f(R * .7)} 9 0 0 0 ${f(cx + R * .7)} ${f(end + 8)}`, .8, .5);
+                ink(`M${f(cx - R * .38)} ${f(end + 13)} A${f(R * .38)} 5 0 0 0 ${f(cx + R * .38)} ${f(end + 13)}`, .7, .32);
+                falls.forEach(F => { const c = F.xs.map(r => r[r.length - 1]); spray(Math.min(...c) - 6, Math.max(...c) + 6, end + 5, 11); });
+                // la treille de chouchou, au premier plan : des bambous, un toit de fils, des feuilles et les chouchous qui pendent
+                const leafShape = 'M0 0 C-3 -1 -8 -2 -9 -6 C-10 -9 -8 -11 -6 -10.5 C-6.5 -13.5 -3 -15 -1.5 -13 L0 -14.5 L1.5 -13 C3 -15 6.5 -13.5 6 -10.5 C8 -11 10 -9 9 -6 C8 -2 3 -1 0 0 Z';
+                const leafVeins = 'M0 0 L0 -12 M0 -3 L-6 -8 M0 -3 L6 -8';
+                const fruitShape = 'M0 0 C2.2 .6 3.4 3.4 4 6.4 C5 10.6 3.4 14 0 14 C-3.4 14 -5 10.6 -4 6.4 C-3.4 3.4 -2.2 .6 0 0 Z';
+                const fruitRidges = 'M-1.2 1.6 C-2.8 5.6 -3.2 10 -1.6 13.4 M1.2 1.6 C2.8 5.6 3.2 10 1.6 13.4 M-1 13.2 Q0 11.6 1 13.2';
+                const treille = (x0, x1, yb, by, s) => {
+                    const dp = 9 * s;   // profondeur du toit, vu en perspective
+                    [x0 + 4 * s, x1 - 4 * s].forEach(px => {
+                        const p = `M${f(px)} ${f(yb - 1)} L${f(px + .5)} ${f(by)}`;
+                        ink(p, 1.1, .8); hideLine(p, 3.5);
+                        let nodes = '';
+                        for (let y = yb + 8; y < by - 3; y += 11 * s + rnd() * 4) nodes += ` M${f(px - 1.6)} ${f(y)} L${f(px + 2.1)} ${f(y - .4)}`;
+                        ink(nodes.trim(), .6, .6);
+                    });
+                    ink(`M${f(x0 + dp)} ${f(yb - dp)} L${f(x1 + dp * .6)} ${f(yb - dp)}`, .7, .5);
+                    let wires = '';
+                    for (let k = 0; k <= 5; k++) { const x = x0 + (x1 - x0) * k / 5; wires += ` M${f(x)} ${f(yb)} L${f(x + dp * (k === 5 ? .6 : 1))} ${f(yb - dp)}`; }
+                    ink(wires.trim(), .5, .4);
+                    const front = `M${f(x0 - 2)} ${f(yb + .5)} L${f(x1 + 3)} ${f(yb - .5)}`;
+                    ink(front, 1, .8); hideLine(front, 3);
+                    const m = Math.max(3, Math.round((x1 - x0) / (17 * s)));
+                    for (let k = 0; k < m; k++) {
+                        const x = x0 + 9 * s + (x1 - x0 - 18 * s) * (k + .5) / m + (rnd() - .5) * 5 * s, l = (3 + rnd() * 12) * s, fs = s * (.85 + rnd() * .3), tilt = (rnd() - .5) * .3;
+                        const body = place(fruitShape, x, yb + l, fs, tilt);
+                        ink(`M${f(x)} ${f(yb)} L${f(x)} ${f(yb + l)}`, .6, .7);
+                        solid(body);
+                        trait.appendChild(node('path', { class: 'chouchou', d: body }));
+                        ink(body, .8, .85);
+                        ink(place(fruitRidges, x, yb + l, fs, tilt), .55, .6);
+                    }
+                    const nl = Math.round((x1 - x0) / (8.5 * s));
+                    for (let k = 0; k < nl; k++) {
+                        const x = x0 + (x1 - x0) * (k + rnd() * .8) / nl + dp * .5 * rnd(), y = yb - dp * rnd() * .9;
+                        const rot = rnd() < .45 ? Math.PI + (rnd() - .5) * 1.1 : (rnd() - .5) * 1.2, ls = s * (1 + rnd() * .4);
+                        const lf = place(leafShape, x, y, ls, rot);
+                        solid(lf); trait.appendChild(node('path', { class: 'vert', d: lf })); ink(lf, .7, .8); ink(place(leafVeins, x, y, ls, rot), .45, .45);
+                    }
+                    let tendrils = '';
+                    for (let k = 0; k < 3; k++) {
+                        const x = x0 + (x1 - x0) * (.2 + .3 * k) + rnd() * 6, y = yb + 2;
+                        tendrils += ` M${f(x)} ${f(y)} c${f(2 * s)} ${f(3 * s)} ${f(-2 * s)} ${f(5 * s)} ${f(.5 * s)} ${f(7 * s)} c${f(2 * s)} ${f(1.5 * s)} ${f(3 * s)} ${f(-s)} ${f(s)} ${f(-2 * s)}`;
+                    }
+                    ink(tendrils.trim(), .5, .55);
+                };
+                // le bananier, au premier plan de l'autre côté : un stipe engainé, de longues feuilles qui retombent,
+                // et le régime qui pend avec sa fleur violette au bout (la « popote »)
+                const bananier = (bx, by, s, reach) => {
+                    const Hs = 70 * s, tx = bx + 4 * s, ty = by - Hs, L = 66 * s;
+                    const stem = `M${f(bx - 5.5 * s)} ${f(by)} C${f(bx - 5 * s)} ${f(by - Hs * .5)} ${f(tx - 3.5 * s)} ${f(ty + Hs * .25)} ${f(tx - 3 * s)} ${f(ty)} L${f(tx + 3 * s)} ${f(ty)} C${f(tx + 3.5 * s)} ${f(ty + Hs * .25)} ${f(bx + 5 * s)} ${f(by - Hs * .5)} ${f(bx + 5.5 * s)} ${f(by)} Z`;
+                    // [angle, longueur, chute] : les feuilles basses retombent fort, la plus haute se dresse encore (elle vient de s'ouvrir)
+                    const leaves = [[-172, 1, .95], [-8, reach, .95], [-140, .95, .55], [-40, reach * .95, .55], [-98, .75, .12]];
+                    leaves.slice(0, 2).forEach(([a, k, dr]) => bananaLeaf(tx, ty, a, L * k, L * k * .16, dr, true));
+                    solid(stem); ink(stem, .9, .8);
+                    let sh = '';
+                    for (let k = 1; k < 6; k++) { const yy = by - Hs * k / 6; sh += ` M${f(bx - 4.5 * s)} ${f(yy + 4 * s)} q${f(4.5 * s)} ${f(-3 * s)} ${f(9 * s)} ${f(-7 * s)}`; }
+                    ink(sh.trim(), .6, .45);
+                    // le régime : une hampe qui s'arque, trois mains de bananes, puis la popote
+                    const hx = tx + 3 * s, hy = ty + 3 * s, ex = hx + 13 * s, ey = hy + 30 * s;
+                    const hampe = `M${f(hx)} ${f(hy)} C${f(hx + 9 * s)} ${f(hy + 1 * s)} ${f(ex + 1 * s)} ${f(hy + 10 * s)} ${f(ex)} ${f(ey)}`;
+                    ink(hampe, .9, .8); hideLine(hampe, 2.5);
+                    for (let k = 0; k < 3; k++) {
+                        const yy = hy + (9 + k * 6) * s, xx = hx + (10.5 + k * .9) * s;
+                        let hand = '';
+                        for (let b = -2; b <= 2; b++) hand += ` M${f(xx + b * 1.6 * s)} ${f(yy)} q${f(b * .8 * s)} ${f(3 * s)} ${f(b * .5 * s + 1.4 * s)} ${f(5 * s)}`;
+                        ink(hand.trim(), .8, .75);
+                        hideLine(`M${f(xx - 4 * s)} ${f(yy + 2 * s)} L${f(xx + 4 * s)} ${f(yy + 2 * s)}`, 6 * s);
+                    }
+                    const pop = place('M0 0 C2.6 1 3.6 4.5 3 8 C2.4 11 1 13 0 14 C-1 13 -2.4 11 -3 8 C-3.6 4.5 -2.6 1 0 0 Z', ex, ey, s);
+                    solid(pop); trait.appendChild(node('path', { class: 'popote', d: pop })); ink(pop, .8, .85);
+                    ink(place('M0 2 C1.4 5 1.6 9 0 13 M-.2 2 C-1.6 5 -1.8 9 -.4 12.6', ex, ey, s), .5, .6);
+                    leaves.slice(2).forEach(([a, k, dr]) => bananaLeaf(tx, ty, a, L * k, L * k * .16, dr, true));
+                };
+                if (wide) { treille(10, fx0 + 6, fy1 + 30, h - 3, 1.3); bananier(w - fx0 * .5, h - 3, 1.15, 1); }
+                else { treille(4, w * .28, capY + 26, h - 3, 1); bananier(w - 56, h - 3, .85, .62); }
+
+                flowingWater(eau, mask, w, h, rnd, [[.8, 1.05], [.55, .8]], hide.join(''));
+
+                // les nuages qui coiffent le rempart : la crête s'y perd et les chutes en sortent ; ils dérivent à peine, d'un bloc
+                const cs = wide ? 1.25 : .82, cw = 110 * cs, clouds = falls.filter(F => F.y0 < crestY(F.x) + 10).map(F => F.x - cw / 2 + (rnd() - .5) * cw * .3);
+                // entre les nuages des chutes, d'autres nuages ; une trouée par-ci par-là laisse voir un piton
+                const sorted = [10, ...clouds.sort((a, b) => a - b), w - 10 - cw * .2];
+                for (let i = 0; i < sorted.length - 1; i++) {
+                    for (let x = sorted[i] + cw * (i ? .8 : 0); x + cw * .8 < sorted[i + 1]; x += cw * (.55 + rnd() * .2)) if (rnd() < .8) clouds.push(x);
+                }
+                let sky = '';
+                clouds.forEach(x0 => {
+                    const s = cs * (.6 + rnd() * .75), x = Math.max(10, Math.min(w - 10 - 105 * s, x0)), flip = rnd() < .5;
+                    const base = crestY(x + 55 * s) + 4 + rnd() * 18, ox = flip ? x + 110 * s : x, sy = s * (.6 + rnd() * .3);
+                    sky += `<path d="${place(puff, ox, base - 33 * sy, flip ? -s : s, 0, sy)}" fill="#FAF3EE" fill-opacity=".94" stroke="#A04020" stroke-opacity=".28" stroke-width=".9" stroke-linejoin="round"/>`
+                         + `<path d="${place(curls, ox, base - 33 * sy, flip ? -s : s, 0, sy)}" fill="none" stroke="#A04020" stroke-opacity=".2" stroke-width=".9" stroke-linecap="round"/>`;
+                });
+                for (let k = 0; k < (wide ? 3 : 2); k++) {   // des traînées de brume, longues et plates, accrochées à la paroi
+                    const s = cs * (.8 + rnd() * .5), x = 10 + rnd() * (w - 20 - 105 * s), base = crestY(x + 55 * s) + 26 + rnd() * 22;
+                    sky += `<path d="${place(puff, x, base - 33 * s * .32, s, 0, s * .32)}" fill="#FAF3EE" fill-opacity=".55" stroke="#A04020" stroke-opacity=".12" stroke-width=".8" stroke-linejoin="round"/>`;
+                }
+                nuages.innerHTML = `<svg xmlns="${NS}" width="${w}" height="84" viewBox="0 0 ${w} 84" class="block overflow-visible">${sky}</svg>`;
+
+                // trois ronds dans le bassin, au pied des chutes, hors du premier plan
+                const fore = wide ? [[0, fx0 + 14], [w - fx0 * .42 - 70, w]] : [[0, w * .28 + 10], [w - 80, w]];
+                const spots = falls.map(F => F.xs.reduce((a, r) => a + r[r.length - 1], 0) / F.n).filter(x => !fore.some(([a, b]) => x > a && x < b));
+                while (spots.length < 3) spots.push(xm + (spots.length % 2 ? -1 : 1) * (18 + rnd() * 14));
+                spots.slice(0, 3).forEach(x => {
+                    const r = ronds.appendChild(node('svg', { class: 'rond', viewBox: '-12 -4 24 8' },
+                        `left: ${f(x + (rnd() - .5) * 8)}px; top: ${f(end + 7 + rnd() * 5)}px; --rd: ${(2.2 + rnd() * .9).toFixed(2)}s; --rl: -${(rnd() * 2).toFixed(2)}s`));
+                    r.appendChild(node('ellipse', { rx: 10, ry: 2.4 }));
+                });
             };
             build();
             new ResizeObserver(build).observe(voile);
